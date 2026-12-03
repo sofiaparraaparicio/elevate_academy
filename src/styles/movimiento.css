@@ -1,0 +1,76 @@
+/* ==========================================================================
+   movimiento.css: clases globales del movimiento de ELEVATE («todo sube»). Va en el CSS inicial (main.js).
+   Las ponen las acciones de src/components/ui/movimiento.js o se usan a mano:
+     .ea-rv / .ea-rv-in   revelar al entrar en pantalla (las pone use:revelar; no las escribas tú)
+     .ea-cuenta           cifra que cuenta (la pone use:contar; el número se pinta en ::after, el texto real sigue ahí)
+     .ea-brillo           luz que sigue al puntero (use:brillo; la pieza necesita position y crea su propio contexto)
+     .ea-sube             entrada única al montar: sube y aparece (con --rv-i para escalonar). Úsala en lo que NO es el LCP.
+     .ea-alza             entrada única al montar solo con transform (para lo que está en la primera pantalla y puede ser el LCP)
+     .ea-check            casilla «hecho» con el check que se dibuja (en la etiqueta: <label class="ck ea-check"><input type=checkbox>…)
+     .ea-destacada        borde con luz cian para la tarjeta que importa ahora (Reanudar, la ruta elegida…)
+   Transición entre vistas: View Transitions API (App.svelte) con el grupo «vista»; si no la hay, .ea-vista-entra.
+   ========================================================================== */
+
+/* ---------- revelar al hacer scroll ---------- */
+.ea-rv{opacity:0;transform:translate3d(0,var(--rise),0)}
+.ea-rv.ea-rv-in{opacity:1;transform:none;transition:opacity var(--t-enter) var(--ease-rise),transform var(--t-enter) var(--ease-rise);transition-delay:calc(var(--rv-i,0) * var(--stagger))}
+
+/* ---------- entradas al montar ---------- */
+.ea-sube{animation:ea-sube var(--t-enter) var(--ease-rise) both;animation-delay:calc(var(--rv-i,0) * var(--stagger))}
+.ea-alza{animation:ea-alza var(--t-enter) var(--ease-rise) both;animation-delay:calc(var(--rv-i,0) * var(--stagger))}
+@keyframes ea-sube{from{opacity:0;transform:translate3d(0,var(--rise),0)}}
+@keyframes ea-alza{from{transform:translate3d(0,calc(var(--rise) * .6),0)}}
+
+/* ---------- cifras que cuentan ---------- */
+.ea-cuenta{position:relative;color:transparent!important;-webkit-text-fill-color:transparent}
+.ea-cuenta::after{content:attr(data-cuenta);position:absolute;inset:0;color:var(--cc);-webkit-text-fill-color:var(--cc);white-space:nowrap;pointer-events:none}
+
+/* ---------- brillo que sigue al puntero ---------- */
+.ea-brillo{isolation:isolate}
+.ea-brillo::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity var(--t-med) var(--ease);
+  background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,#00D9FF 14%,transparent),color-mix(in srgb,#0066FF 6%,transparent) 40%,transparent 70%)}
+.ea-brillo:hover::before{opacity:1}
+
+/* ---------- tarjeta destacada: borde con luz ---------- */
+.ea-destacada{box-shadow:var(--glow)}
+
+/* ---------- casilla «hecho» con check que se dibuja ---------- */
+.ea-check{position:relative}
+.ea-check input{appearance:none;-webkit-appearance:none;margin:0;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);background:var(--card);cursor:pointer;
+  transition:background-color var(--t-fast),border-color var(--t-fast),transform var(--t-med) var(--ease-press)}
+.ea-check input:hover{border-color:var(--ink)}
+.ea-check input:checked{background:var(--ok);border-color:var(--ok);animation:ea-pulsa .32s var(--ease-press)}
+.ea-check input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ea-check svg{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;fill:none;stroke:var(--on-accent);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .28s var(--ease-out) .06s}
+.ea-check input:checked+svg{stroke-dashoffset:0}
+@keyframes ea-pulsa{50%{transform:scale(1.16)}}
+
+/* ---------- trazo de check (iconos con pathLength=1) ---------- */
+@keyframes ea-trazo{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.ea-trazo{stroke-dasharray:1;animation:ea-trazo .45s var(--ease-out) both}
+
+/* ---------- transición entre vistas ---------- */
+::view-transition{pointer-events:none}
+::view-transition-group(root){animation:none}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(vista){animation-duration:.32s;animation-timing-function:var(--ease-out)}
+::view-transition-old(vista){animation:ea-vt-sale .16s ease-in both}
+::view-transition-new(vista){animation:ea-vt-entra .34s var(--ease-rise) .04s both}
+@keyframes ea-vt-sale{to{opacity:0}}
+@keyframes ea-vt-entra{from{opacity:0;transform:translate3d(0,10px,0)}}
+.ea-vista-entra{animation:ea-vt-entra .3s var(--ease-rise) both}
+
+/* ---------- movimiento reducido, impresión y colores forzados ---------- */
+@media (prefers-reduced-motion:reduce){
+ .ea-rv,.ea-sube,.ea-alza,.ea-vista-entra{opacity:1!important;transform:none!important;animation:none!important}
+ .ea-brillo::before{display:none}
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+@media print{.ea-rv,.ea-sube,.ea-alza{opacity:1!important;transform:none!important;animation:none!important}.ea-cuenta{color:inherit!important;-webkit-text-fill-color:currentColor}.ea-cuenta::after{display:none}}
+@media (forced-colors:active){
+ .ea-brillo::before{display:none}
+ .ea-destacada{box-shadow:none;outline:2px solid Highlight}
+ .ea-check input{appearance:auto;-webkit-appearance:auto;width:22px;height:22px}
+ .ea-check svg{display:none}
+ .ea-cuenta{color:CanvasText!important;-webkit-text-fill-color:CanvasText}.ea-cuenta::after{display:none}
+}

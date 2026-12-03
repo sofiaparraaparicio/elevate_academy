@@ -21,6 +21,10 @@
    Radios          --r-s 6 · --r-m 10 · --r-l 16 · --r-xl 24 (v6) · --r-pill
    Elevación (v6)  --elev-0 (borde) · --elev-1 (tarjeta) · --elev-2 (flotante) · --elev-3 (diálogos y hojas)
    Movimiento      --t-fast · --t-med · --t-slow · --ease · --ease-out (v6). Con movimiento reducido valen 0.
+                   v6.1 «todo sube»: --t-enter (entradas, .7s) · --t-draw (cifras, barras y anillos que se dibujan, 1.1s)
+                   --t-ambient (deriva de los fondos vivos, 28s) · --ease-rise (sube y se posa) · --ease-press (rebote corto al pulsar)
+                   --stagger (60ms entre piezas escalonadas) · --rise (18px, distancia de subida) · --glow (halo cian de lo destacado)
+                   Piezas: src/components/ui/movimiento.js (acciones), src/styles/movimiento.css (clases), FondoVivo, Palabras.
    Disposición     --wrap 1200px · --read 720px · --rail 280px · --gut · --nav-h (altura de la cabecera)
    ========================================================================== */
 
@@ -73,6 +77,8 @@
  --hl:inset 0 1px 0 rgba(255,255,255,0);
  --shadow-1:var(--elev-1);--shadow-2:var(--elev-2);
  --t-fast:.12s;--t-med:.22s;--t-slow:.45s;--ease:cubic-bezier(.2,.7,.2,1);--ease-out:cubic-bezier(.16,1,.3,1);
+ --t-enter:.7s;--t-draw:1.1s;--t-ambient:28s;--ease-rise:cubic-bezier(.22,1,.36,1);--ease-press:cubic-bezier(.34,1.56,.64,1);--stagger:60ms;--rise:18px;
+ --glow:0 0 0 1px color-mix(in srgb,#00D9FF 30%,transparent),0 10px 40px -14px color-mix(in srgb,#0066FF 55%,transparent);
  --wrap:1200px;--read:720px;--rail:280px;--gut:max(5vw,16px);
  --nav-h:64px;--subnav-h:0px;
  --grid:radial-gradient(rgba(255,255,255,.07) 1.2px,transparent 1.3px) 0 0/22px 22px;
@@ -95,6 +101,7 @@
  --elev-2:0 1px 0 rgba(255,255,255,.05) inset,0 2px 6px rgba(0,0,0,.5),0 24px 48px -20px rgba(0,0,0,.85);
  --elev-3:0 1px 0 rgba(255,255,255,.06) inset,0 32px 80px -24px rgba(0,0,0,.95);
  --hl:inset 0 1px 0 rgba(255,255,255,.05);
+ --glow:0 0 0 1px color-mix(in srgb,#00D9FF 38%,transparent),0 0 0 4px color-mix(in srgb,#00D9FF 6%,transparent),0 16px 48px -16px color-mix(in srgb,#00D9FF 45%,transparent);
 }}
 :root[data-theme=dark],.tema-oscuro{
  color-scheme:dark;
@@ -111,10 +118,11 @@
  --elev-2:0 1px 0 rgba(255,255,255,.05) inset,0 2px 6px rgba(0,0,0,.5),0 24px 48px -20px rgba(0,0,0,.85);
  --elev-3:0 1px 0 rgba(255,255,255,.06) inset,0 32px 80px -24px rgba(0,0,0,.95);
  --hl:inset 0 1px 0 rgba(255,255,255,.05);
+ --glow:0 0 0 1px color-mix(in srgb,#00D9FF 38%,transparent),0 0 0 4px color-mix(in srgb,#00D9FF 6%,transparent),0 16px 48px -16px color-mix(in srgb,#00D9FF 45%,transparent);
 }
 /* zonas con tema propio */
 .tema-claro,.tema-oscuro{background:var(--bg);color:var(--ink)}
 /* contexto oscuro (bandas navy en cualquier tema): foco, enlaces y primario en cian */
 .on-dark{--focus:#00D9FF;--ink-2:#d5deea;--btn-bg:#00D9FF;--btn-ink:#04101f;--btn-hover:#6ee8ff;--link:#7fd8ff;--ink:#f3f6fb;--muted:#b4c1d4;--rule:rgba(255,255,255,.16);--line:rgba(255,255,255,.5);--data-track:rgba(255,255,255,.16);--data-fill:#00D9FF;--data-target:#fff}
 
-@media (prefers-reduced-motion:reduce){:root{--t-fast:0s;--t-med:0s;--t-slow:0s}}
+@media (prefers-reduced-motion:reduce){:root{--t-fast:0s;--t-med:0s;--t-slow:0s;--t-enter:0s;--t-draw:0s;--stagger:0ms;--rise:0px}}

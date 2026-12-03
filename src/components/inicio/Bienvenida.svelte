@@ -10,6 +10,9 @@
   import IconoElemento from './IconoElemento.svelte';
   import {tipoDe} from './util.js';
   import {cuenta} from '../../lib/cuenta.svelte.js';
+  import FondoVivo from '../ui/FondoVivo.svelte';
+  import Palabras from '../ui/Palabras.svelte';
+  import {revelar, contar, brillo} from '../ui/movimiento.js';
 
   const M = datos.M;
   const ruta = $derived(cu.ROUTE());
@@ -30,10 +33,11 @@
 </script>
 
 <section class="band hero on-dark" aria-labelledby="bv-t">
+  <FondoVivo isotipo />
   <div class="wrap grid">
     <div>
       <p class="kicker">Elevate Academy · Te damos la bienvenida</p>
-      <h1 id="bv-t">Programa de Inteligencia Artificial y Machine Learning</h1>
+      <h1 id="bv-t"><Palabras texto="Programa de Inteligencia Artificial y Machine Learning" /></h1>
       <p class="lead">Ocho cursos para pasar de cero a construir, evaluar y desplegar sistemas de IA. Lecturas, laboratorios, cuestionarios y un proyecto por curso, a tu ritmo y sin culpa.</p>
       <div class="act">
         <Button href={e0 ? cu.elLink(primero, e0) : `#modulo-${primero + 1}`}>Empezar por el curso {primero + 1} · {h0}&nbsp;h<span class="arr" aria-hidden="true">→</span></Button>
@@ -42,7 +46,7 @@
       <p class="fine nota">Tu avance se guarda en este navegador. No necesitas registrarte para empezar.</p>
       {#if cuenta.disponible && !cuenta.sesion && !cuenta.comprobando}<p class="fine nota cta-cuenta"><a href="#cuenta/crear">Crea una cuenta</a> para que tu avance te siga en cualquier dispositivo.</p>{/if}
     </div>
-    <aside class="paso" aria-labelledby="pp-t">
+    <aside class="paso ea-sube" aria-labelledby="pp-t">
       <p class="kicker">Tu primer paso</p>
       {#if e0}
         <div class="pp">
@@ -51,9 +55,9 @@
         </div>
       {:else}<h2 id="pp-t" class="ppt">Curso {primero + 1}: {strip(M[primero].short)}</h2>{/if}
       <dl class="datos">
-        <div><dt>cursos</dt><dd>{M.length}</dd></div>
-        <div><dt>laboratorios</dt><dd>{labs}</dd></div>
-        <div><dt>en tu ruta</dt><dd>{fmt(Math.round(cu.horasPrograma()), 0)}<small>&nbsp;h</small></dd></div>
+        <div><dt>cursos</dt><dd><span use:contar>{M.length}</span></dd></div>
+        <div><dt>laboratorios</dt><dd><span use:contar>{labs}</span></dd></div>
+        <div><dt>en tu ruta</dt><dd><span use:contar={cu.horasPrograma()}>{fmt(Math.round(cu.horasPrograma()), 0)}</span><small>&nbsp;h</small></dd></div>
       </dl>
     </aside>
   </div>
@@ -63,13 +67,13 @@
   <div class="wrap">
     <div class="sec-h"><h2 id="como-t">Cómo funciona</h2><a href="#plan">Ver el programa completo</a></div>
     <h3 class="kick">Ocho cursos, de cero a producción</h3>
-    <ol class="camino">
+    <ol class="camino" use:revelar={{hijos: ':scope > li'}}>
       {#each M as m, i (m.id)}
         <li class:fuera={!enRuta.has(i)}><span class="n" aria-hidden="true">{i + 1}</span><span class="t"><span class="sr">Curso {i + 1}: </span>{strip(m.short)}</span><span class="hh">{Math.round(cu.horasCurso(i))}&nbsp;h{enRuta.has(i) ? '' : ' · fuera de tu ruta'}</span></li>
       {/each}
     </ol>
     <h3 class="kick mt">Tu semana, con el método ELEVATE</h3>
-    <ol class="metodo">
+    <ol class="metodo" use:revelar={{hijos: ':scope > li'}}>
       {#each METODO as [t, d], i (t)}
         <li><span class="mn" aria-hidden="true">{i + 1}</span><b>{t.toUpperCase()}</b><span>{d}</span></li>
       {/each}
@@ -80,9 +84,9 @@
 <section class="band alt" id="ruta" aria-labelledby="ruta-t">
   <div class="wrap">
     <div class="sec-h"><h2 id="ruta-t">Elige tu ruta</h2><p class="fine">Semanas a tu ritmo de {cu.pace()}&nbsp;h por semana. Puedes cambiar de ruta cuando quieras en Programa: no borra nada.</p></div>
-    <div class="rutas" role="group" aria-labelledby="ruta-t">
+    <div class="rutas" role="group" aria-labelledby="ruta-t" use:revelar={{hijos: ':scope > .rt'}}>
       {#each rutas as x (x.r.id)}
-        <button type="button" class="rt" aria-pressed={ruta.id === x.r.id} onclick={() => elegir(x.r)}>
+        <button type="button" class="rt" class:ea-destacada={ruta.id === x.r.id} aria-pressed={ruta.id === x.r.id} onclick={() => elegir(x.r)} use:brillo>
           <span class="rn">{x.r.name}{#if ruta.id === x.r.id}<span class="sel" aria-hidden="true">Tu ruta</span>{/if}</span>
           <span class="rw">{x.r.who}</span>
           <span class="rd">
@@ -103,8 +107,7 @@
 </section>
 
 <style>
-  .hero{background:var(--band) var(--grid);position:relative;overflow:hidden;--ink-2:#d5deea}
-  .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(55% 90% at 100% 0%,color-mix(in srgb,#0066FF 36%,transparent),transparent 70%),radial-gradient(40% 60% at 0% 100%,color-mix(in srgb,#00D9FF 12%,transparent),transparent 70%);pointer-events:none}
+  .hero{background:var(--band);position:relative;overflow:hidden;--ink-2:#d5deea}
   .grid{position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
   .kicker{color:#7fd8ff}
   h1{color:#fff;margin-top:10px;max-width:18ch}
@@ -113,7 +116,8 @@
   .arr{margin-left:6px}
   .sec{font-weight:700;color:var(--link);min-height:44px;display:inline-flex;align-items:center}
   .nota{margin-top:var(--sp-4)}
-  .paso{padding:clamp(18px,2.4vw,28px);border-radius:var(--r-l);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  .paso{--rv-i:4;position:relative;padding:clamp(18px,2.4vw,28px);border-radius:var(--r-l);background:color-mix(in srgb,#0f1a2d 80%,transparent);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px -30px rgba(0,0,0,.8)}
+  .paso::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(160deg,color-mix(in srgb,#00D9FF 60%,transparent),transparent 40%,transparent 70%,color-mix(in srgb,#0066FF 50%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
   .pp{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
   .ic{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:var(--r-m);background:rgba(0,217,255,.12);color:#00D9FF}
   .ppt{font-size:var(--fs-lg);line-height:var(--lh-snug);color:#fff;letter-spacing:-.01em}
@@ -142,8 +146,10 @@
   .metodo b{font:700 var(--fs-lg)/1.2 var(--font-disp);letter-spacing:.04em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
   .metodo span:last-child{font-size:var(--fs-sm);color:var(--ink-2)}
   .rutas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2vw,20px)}
-  .rt{display:flex;flex-direction:column;gap:10px;text-align:left;padding:20px;border-radius:var(--r-l);background:var(--card);border:1.5px solid var(--rule);box-shadow:var(--elev-1);font-weight:400;white-space:normal;transition:border-color var(--t-fast),box-shadow var(--t-fast)}
-  .rt:hover{border-color:var(--rule-strong);box-shadow:var(--elev-2)}
+  .rt{position:relative;display:flex;flex-direction:column;gap:10px;text-align:left;padding:20px;border-radius:var(--r-l);background:var(--card);border:1.5px solid var(--rule);box-shadow:var(--elev-1);font-weight:400;white-space:normal;transition:border-color var(--t-fast),box-shadow var(--t-med) var(--ease),transform var(--t-med) var(--ease)}
+  .rt:hover{border-color:var(--rule-strong);box-shadow:var(--elev-2);transform:translateY(-3px)}
+  .rt:active{transform:translateY(-1px) scale(.99)}
+  .rt[aria-pressed=true].ea-destacada{box-shadow:var(--glow)}
   .rt[aria-pressed=true]{border:2px solid var(--sel);background:var(--sel-bg)}
   .rn{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font:700 var(--fs-lg)/1.25 var(--font-disp);color:var(--ink)}
   .sel{font:700 var(--fs-xs)/1 var(--font-text);color:var(--on-accent);background:var(--sel);padding:4px 8px;border-radius:var(--r-pill)}
