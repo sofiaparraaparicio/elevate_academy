@@ -53,7 +53,8 @@ Cómo usarla:
 | Tokens de entrada por tarea (media de las pruebas) | | | |
 | Tokens de salida por tarea, incluido el razonamiento | | | |
 | % de entrada leída de caché | | | |
-| Precio de entrada / salida / lectura de caché por millón (fecha) | | | |
+| Precio de entrada / salida / lectura de caché por millón, en la moneda que publica el proveedor (fecha) | | | |
+| Tipo de cambio a euros (fuente y fecha) | | | |
 | Reintentos (%) | | | |
 | **Coste por tarea** | | | |
 | **Coste mensual con el volumen previsto** | | | |

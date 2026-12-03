@@ -56,7 +56,9 @@ Regla de oro: cada cifra lleva al lado su **supuesto** y de dónde sale. Quien d
 | Tokens de entrada por tarea | |
 | % de la entrada leída de caché | |
 | Tokens de salida por tarea (incluido el razonamiento) | |
-| Precio de entrada / salida / lectura de caché (€ por millón, con fecha) | |
+| Precio de entrada / salida / lectura de caché tal como lo publica el proveedor (normalmente $ por millón, con fecha) | |
+| Tipo de cambio usado ($ → €, fuente y fecha; por ejemplo, el de referencia del BCE) | |
+| Precios en € = precio en $ × tipo de cambio | |
 | Reintentos y regeneraciones (%) | |
 | **Coste por tarea** = [entrada × ((1 − caché) × p_entrada + caché × p_caché) + salida × p_salida] / 1.000.000 × (1 + reintentos) | € |
 
@@ -134,4 +136,4 @@ Repite la cuenta cambiando un supuesto cada vez. Marca el que más mueve el resu
 
 ## Ejemplo de referencia (del tema «Decidir con un business case»)
 
-12.000 tickets al mes · 8 min por ticket · 25 €/h → 40.000 € al mes hoy. Adopción del 70 % y 3 min ahorrados → 420 h → 10.500 € al mes. Costes recurrentes: modelo 384 € (12.000 × 0,032 €), muestreo 500 €, herramientas 300 € → 1184 €. Inicial: 30.000 €. Neto: 9316 € al mes; recuperación ≈ 3,2 meses. Con 1,5 min ahorrados: neto 4066 € y 7,4 meses. El coste del modelo es menos del 4 % del beneficio: el supuesto que hay que medir es el tiempo ahorrado.
+12.000 tickets al mes · 8 min por ticket · 25 €/h → 40.000 € al mes hoy. Adopción del 70 % y 3 min ahorrados → 420 h → 10.500 € al mes. Costes recurrentes: modelo 324 € (12.000 × 0,027 €; precios publicados en dólares y pasados a euros con el supuesto 1 $ ≈ 0,86 €), muestreo 500 €, herramientas 300 € → 1124 €. Inicial: 30.000 €. Neto: 9376 € al mes; recuperación ≈ 3,2 meses. Con 1,5 min ahorrados: neto 4126 € y 7,3 meses. El coste del modelo es alrededor del 3 % del beneficio: el supuesto que hay que medir es el tiempo ahorrado.

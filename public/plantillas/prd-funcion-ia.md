@@ -82,7 +82,7 @@ Cómo usarla: copia este archivo, rellena cada sección y borra las preguntas gu
 
 | Límite | Valor | Supuestos |
 |---|---|---|
-| Coste máximo por tarea | € | *(tokens de entrada y salida, caché, reintentos, modelo y precio de referencia con fecha)* |
+| Coste máximo por tarea | € | *(tokens de entrada y salida, caché, reintentos, modelo y precio de referencia con fecha; si el proveedor factura en dólares, el tipo de cambio usado y su fecha)* |
 | Coste máximo por usuario y mes | € | *(uso esperado y uso del usuario más intensivo)* |
 | Latencia p95 | s | |
 

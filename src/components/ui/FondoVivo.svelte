@@ -102,7 +102,7 @@
   .compacto .red{opacity:.55}
   .compacto .iso{display:none}
   /* pausado fuera de pantalla o con la pestaña oculta */
-  .fv[data-pausa] *,.fv[data-pausa] :global(*){animation-play-state:paused!important}
+  .fv:global([data-pausa]) :global(*){animation-play-state:paused!important}
   @media (max-width:820px){.red{opacity:.22}.iso{opacity:.08;right:-40px;top:calc(50% - 100px)}}
   @media (prefers-reduced-motion:reduce){.fv *,.fv :global(*){animation:none!important}.pulso{display:none}.iso{opacity:.16}}
   @media (max-width:820px) and (prefers-reduced-motion:reduce){.iso{opacity:.08}}
