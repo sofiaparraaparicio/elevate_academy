@@ -1,14 +1,16 @@
 <!-- Cifra destacada (Space Grotesk). Una sola forma para todas las cifras grandes.
      Props: value (número o texto ya formateado), unit ('%', 'h'…), label (qué es), sub (detalle), size 'md' | 'lg' | 'xl', as ('div'), class.
-     Lo lee el lector de pantalla como «72 % de tu ruta». -->
+     Lo lee el lector de pantalla como «72 % de tu ruta». La cifra cuenta desde 0 al aparecer (use:contar; el texto real es
+     siempre el valor final) y, si cambia, desde el valor anterior. Con movimiento reducido, quieta. -->
 <script>
+  import {contar} from './movimiento.js';
   let {value, unit = '', label = '', sub = '', size = 'md', as = 'div', class: cls = ''} = $props();
   /* signo menos tipográfico (U+2212) en los negativos */
   const v = $derived(String(typeof value === 'number' ? value.toLocaleString('es-ES', {maximumFractionDigits: 1}) : value ?? '').replace(/^-(?=\d)/, '\u2212'));
 </script>
 
 <svelte:element this={as} class="stat {size} {cls}">
-  <span class="v">{v}{#if unit}<span class="u">{unit === '%' ? ' %' : ' ' + unit}</span>{/if}</span>
+  <span class="v"><span class="n" use:contar={v}>{v}</span>{#if unit}<span class="u">{unit === '%' ? ' %' : ' ' + unit}</span>{/if}</span>
   {#if label}<span class="l">{label}</span>{/if}
   {#if sub}<span class="s">{sub}</span>{/if}
 </svelte:element>
