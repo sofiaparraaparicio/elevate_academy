@@ -18,7 +18,7 @@ def test_dependencias_fijadas():
 
 def test_sin_secretos_en_el_codigo():
     for ruta in RAIZ.rglob("*"):
-        if ruta.is_dir() or any(p in ruta.parts for p in (".git", "modelos", "__pycache__", ".pytest_cache")):
+        if ruta.is_dir() or any(p in ruta.parts for p in (".git", ".venv", "venv", "site-packages", "node_modules", "modelos", "__pycache__", ".pytest_cache")):
             continue
         if ruta.suffix not in (".py", ".md", ".txt", ".yml", ".yaml", ".toml", ".ini", ".json", ".ipynb", ".env", "") and ruta.name != "Dockerfile":
             continue

@@ -1,0 +1,6 @@
+# Versiones fijadas (comprobadas en PyPI en diciembre de 2026). En Colab ya tienes torch y torchvision.
+torch==2.15.0
+torchvision==0.29.2
+numpy==2.5.3
+safetensors==0.8.0
+pytest==9.2.0
