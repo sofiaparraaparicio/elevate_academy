@@ -47,7 +47,7 @@
 {#snippet ico(d, cls = '')}<svg class="i {cls}" viewBox="0 0 24 24" aria-hidden="true"><path {d} pathLength={cls === 'chk' ? 1 : undefined} /></svg>{/snippet}
 
 <nav class="barra" class:oculta class:intento={!!pl.intento} bind:this={nav} aria-label="Navegación entre elementos" onfocusin={() => (oculta = false)}>
-  {#if e.type === 'lectura'}<i class="leido" style="width:{Math.round(pl.leido * 1000) / 10}%" aria-hidden="true"></i>{/if}
+  {#if e.type === 'lectura'}<i class="leido" class:vacio={pl.leido <= 0} style="width:{Math.round(pl.leido * 1000) / 10}%" aria-hidden="true"></i>{/if}
   <div class="fila">
     {#if !pl.escritorio}
       <Button variant="secondary" class="b-ind" onclick={abrir} aria-haspopup="dialog" aria-expanded={abierto}>
@@ -107,6 +107,7 @@
   .leido{position:absolute;left:0;top:-1px;height:2px;background:linear-gradient(90deg,#0066FF,#00D9FF);transition:width var(--t-fast) linear}
   /* punta luminosa: la barra de lectura está viva */
   .leido::after{content:"";position:absolute;right:-3px;top:-2px;width:6px;height:6px;border-radius:50%;background:#00D9FF;box-shadow:0 0 10px 2px color-mix(in srgb,#00D9FF 70%,transparent)}
+  .leido.vacio::after{display:none}
   /* «Completado»: el check se dibuja y el botón da un pequeño salto */
   .barra :global(.b-marca[aria-pressed=true]){animation:marca .4s var(--ease-press)}
   .barra :global(.b-marca[aria-pressed=true] .chk path){stroke-dasharray:1;animation:trazo .45s var(--ease-out) .05s backwards}

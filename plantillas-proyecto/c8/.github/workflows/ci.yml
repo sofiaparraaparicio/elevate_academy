@@ -1,0 +1,18 @@
+# Integración continua: se ejecuta en cada push y en cada pull request.
+# La marca verde es la primera evidencia de calidad que mira quien revisa tu proyecto.
+name: ci
+on: [push, pull_request]
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pip-audit -r requirements.txt   # vulnerabilidades conocidas en las dependencias
+      - run: python entrenar.py              # genera el artefacto que se prueba
+      - run: python -m pytest -q             # artefacto, API, evaluación y repositorio
+      - run: docker build -t servicio-modelo .   # la imagen se construye siempre

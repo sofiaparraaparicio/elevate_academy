@@ -199,15 +199,17 @@ Marca: `<Isotipo size mono label />`, `<Logo width label academy accent />` (por
 | Componente | Uso |
 |---|---|
 | `Button` | `variant` primary (por defecto) · secondary · tertiary · icon (con `label`) · danger; `size` sm; `href`; `pressed`; `block`; `wrap` (deja partir el texto; no afecta a `icon`); snippet `icon` |
-| `Card` | `as`, `tone` default · tint · dark · flat, `pad`, `interactive` (+ enlace `class="stretch"`) |
+| `Card` | `as`, `tone` default · tint · dark · flat, `pad`, `interactive` (+ enlace `class="stretch"`; se eleva y lleva brillo que sigue al puntero), `destacada` (borde con luz: lo que importa ahora) |
 | `Chip` | estático o conmutador (`pressed`/`onclick`); `tone` accent · ok · warn · dark |
 | `Badge` | `tone` ok («Completado» con chevron) · neutral · info · warn · provisional |
-| `Tabs` | `tabs`, `bind:selected`, `label`, `idPrefix`, `onchange`, `sticky`; snippet `children(id)` con el panel |
-| `Meter` | `value`, `max`, `label` (obligatorio), `showValue`, `size`, `tone` |
-| `Stat` | `value`, `unit`, `label`, `sub`, `size` md · lg · xl (los negativos llevan el signo menos tipográfico U+2212) |
-| `Bullet` | `value` 0–1 o null, `target` (.8), `label`, `compact` |
-| `Ring` | `value` 0–100, `size`, `stroke`, `label`; snippet central |
-| `Closure` | lo pinta App con `celebrar()`; también usable con `bind:open` |
+| `Tabs` | `tabs`, `bind:selected`, `label`, `idPrefix`, `onchange`, `sticky`; snippet `children(id)` con el panel. Indicador que se desliza y panel que sube al cambiar |
+| `Meter` | `value`, `max`, `label` (obligatorio), `showValue`, `size`, `tone`. Se llena desde 0 la primera vez que se ve |
+| `Stat` | `value`, `unit`, `label`, `sub`, `size` md · lg · xl (los negativos llevan el signo menos tipográfico U+2212). La cifra cuenta al aparecer (`use:contar`) |
+| `Bullet` | `value` 0–1 o null, `target` (.8), `label`, `compact`. La barra crece al aparecer |
+| `Ring` | `value` 0–100, `size`, `stroke`, `label`; snippet central. Se dibuja al aparecer (halo cian en oscuro y en banda navy) |
+| `Closure` | lo pinta App con `celebrar()`; también usable con `bind:open`. Isotipo que sube con estela, ondas, cifra que cuenta y firma letra a letra |
+| `FondoVivo` | fondo vivo de las portadas navy (primer hijo de una sección con `position:relative; overflow:hidden`): `red` (true), `isotipo` (false), `tono` hero · compacto. Ver §13 |
+| `Palabras` | titular palabra a palabra, dentro del `h1`: `texto` (solo texto), `retraso`, `paso` |
 | `Empty` | `titulo`, texto, snippet `action` |
 | `Tooltip` | `text` (o `html`), disparador enfocable como hijo |
 | `Sheet` | `bind:open`, `titulo`, `side` bottom · left · right; snippet `footer` |
@@ -223,7 +225,7 @@ Marca: `<Isotipo size mono label />`, `<Logo width label academy accent />` (por
 - Globales (`base.css`): `.band`, `.band.tight`, `.alt`, `.wrap`, `.read`, `.sec-h`, `.sr`, `.fine`, `.muted`, `.lead`, `.intro2`, `.kicker`, `.num-f`, `.nw`, `.scroll`, `.tbl`.
   **No uses `.band` como nombre de clase dentro de un componente** (es global y lleva relleno).
 - Clases de componentes: en español o abreviadas, en minúscula con guiones, con ámbito del componente. Para el HTML de `{@html}` usa `:global()` dentro de un contenedor propio.
-- Movimiento reducido: las duraciones de los tokens valen 0; las animaciones nuevas deben respetar `prefers-reduced-motion`.
+- Movimiento reducido: las duraciones de los tokens valen 0; las animaciones nuevas deben respetar `prefers-reduced-motion`. Movimiento nuevo: §13.
 - `forced-colors`: añade bordes (`CanvasText`/`ButtonText`) y `Highlight` en lo que indique estado (actual, seleccionado, progreso).
 - Móvil desde 320 px; objetivos táctiles ≥ 44 px (40 en barras compactas).
 
@@ -286,3 +288,46 @@ y dentro de un iframe de otro origen (comprobado). Sube la carpeta tal cual.
 - Vistas `#cuenta` (`#cuenta/crear|entrar|recuperar|salir`) y `#privacidad`. Entrar y salir recargan la página (persistencia arranca una vez).
 - Pruebas: `tests/nube-supabase.test.js` (Vitest) y `tests/cuentas/` (Playwright), con el doble `tests/dobles/supabase-falso.js`.
 - Publicar: `.github/workflows/pages.yml` (GitHub Pages con las acciones oficiales).
+
+## 13. Movimiento («todo sube», v6.1, 3 de diciembre de 2026)
+
+Principio: lo que entra, entra **desde abajo**; las cifras se **construyen** desde 0; un solo momento orquestado por portada
+(fondo → titular → isotipo con estela → cifras) y, después, solo lo que responde a lo que haces. Nada que tape el contenido si
+el JS falla, nada que retrase el LCP y, con `prefers-reduced-motion: reduce`, **nada se mueve** (valor final directo).
+
+**Tokens** (`tokens.css`): `--t-enter` (.7s, entradas) · `--t-draw` (1.1s, cifras, barras y anillos) · `--t-ambient` (28s, deriva
+de los fondos) · `--ease-rise` (sube y se posa) · `--ease-press` (rebote corto al pulsar) · `--stagger` (60ms) · `--rise` (18px) ·
+`--glow` (halo cian de lo destacado; más intenso en oscuro). Con movimiento reducido valen 0.
+
+**Acciones** (`src/components/ui/movimiento.js`; van en el fragmento `ui`, sin librerías):
+
+| Acción | Uso |
+|---|---|
+| `use:revelar` / `use:revelar={{hijos: ':scope > li', inverso}}` | la pieza (o sus hijos, escalonados 60 ms) sube y aparece al entrar en pantalla. Lo que ya se ve al montar se queda quieto; lo de abajo se esconde con el primer aviso de IntersectionObserver (sin medir al montar). `inverso`: del último al primero (una pila que se construye desde abajo, p. ej. la pila de Estado) |
+| `use:contar` / `use:contar={valor}` | la primera cifra del texto cuenta desde 0 al verse (y desde el valor anterior si cambia). El texto real no cambia (lectores de pantalla y pruebas leen el final); el número se pinta en `::after` |
+| `use:brillo` / `use:brillo={activo}` | luz cian que sigue al puntero (solo con ratón); la pieza necesita `position` |
+| `use:enVista` | pone `data-pausa` fuera de pantalla o con la pestaña oculta (lo usa FondoVivo para pausar) |
+| `use:alAparecer={fn}` | `fn()` una vez, la primera vez que se ve (Meter, Ring, Bullet) |
+| `quieto()` | `true` si hay que respetar «reducir movimiento» |
+
+**Clases globales** (`src/styles/movimiento.css`, en el CSS inicial): `.ea-sube` (entrada al montar, escalonable con `--rv-i`; no en
+el elemento LCP) · `.ea-alza` (solo transform, para la primera pantalla) · `.ea-check` (casilla «hecho» con check que se dibuja:
+`<label class="ck ea-check"><input type="checkbox">` + `<svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>`) ·
+`.ea-destacada` (borde con luz) · `.ea-trazo` (icono que se dibuja; el `path` con `pathLength="1"`). Las `.ea-rv*` y `.ea-cuenta` las ponen las acciones.
+
+**Componentes**: `FondoVivo` (malla de luz azul/cian que deriva, rejilla de puntos que sube, red neuronal con pulsos de izquierda a
+derecha y de abajo arriba, isotipo que sube con estela). El primer pintado solo lleva una luz quieta; las capas llegan en
+`requestIdleCallback` y se funden (no compiten con el LCP). Sin red en móvil (el texto ocupa todo el ancho) y con la luz más baja;
+contraste del texto medido sobre el píxel más claro de cuatro instantes: ≥ 6,9:1. `Palabras` (titular por palabras, solo
+transform y opacidad). Dónde están: Inicio (las dos versiones), Programa, cabeceras de referencia (Estado, Laboratorio, Glosario,
+Biblioteca, Accesibilidad, Cuenta) y página del curso (sin red donde hay contenido a la derecha).
+
+**Transición entre vistas** (App): con View Transitions, el cambio va en `document.startViewTransition` (fundido de la raíz; la
+cabecera no cambia). Mientras llega la vista nueva sigue la vieja con `aria-busy=true`; si tarda más de 180 ms sale el esqueleto y
+la vista entra con `.ea-vista-entra`. La primera vista no se anima. El reproductor no cambia de vista al pasar de elemento: el
+elemento nuevo sube un poco (Web Animations) y, en la barra, «Completado» dibuja su check y la barra de lectura lleva punta luminosa.
+
+**Reglas para quien añada movimiento**: solo `transform`/`opacity` (y `filter` ligero); fondos animados pausados fuera de pantalla;
+nada en el elemento LCP que empiece en opacidad 0 con retraso; nada que dependa de medir el DOM al montar (usa IntersectionObserver);
+nada imprescindible solo en la animación; sin parpadeos de más de 3 por segundo; pruébalo con `reducedMotion: 'reduce'`.
+

@@ -169,7 +169,7 @@
   .hechos .sec{font-weight:400;color:var(--muted)}
   .hab ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:var(--sp-4) 0 0;padding:0}
   .hab li{white-space:nowrap;flex:none}
-  .hab li{padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--rule);font-size:var(--fs-xs);color:#dbe4f0;background:color-mix(in srgb,#0B1320 60%,transparent);transition:border-color var(--t-fast),color var(--t-fast)}
+  .hab li{padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--rule);font-size:var(--fs-xs);color:#dbe4f0;background:color-mix(in srgb,#0B1320 82%,transparent);transition:border-color var(--t-fast),color var(--t-fast)}
   .hab li:hover{border-color:color-mix(in srgb,#00D9FF 60%,transparent);color:#fff}
   .cursos{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:var(--r-l);overflow:hidden;background:var(--card);box-shadow:var(--elev-1)}
   .cursos :global(li:last-child){border-bottom:0}

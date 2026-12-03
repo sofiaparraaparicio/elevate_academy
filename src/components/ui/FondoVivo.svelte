@@ -76,7 +76,7 @@
   .rej{animation:sube 5.5s linear infinite}
   @keyframes sube{to{transform:translate3d(0,-22px,0)}}
   .red{position:absolute;right:0;top:0;height:100%;width:min(100%,980px);opacity:.75;
-    -webkit-mask-image:linear-gradient(90deg,transparent 20%,#000 62%);mask-image:linear-gradient(90deg,transparent 20%,#000 62%)}
+    -webkit-mask-image:linear-gradient(90deg,transparent 34%,#000 70%);mask-image:linear-gradient(90deg,transparent 34%,#000 70%)}
   @keyframes aparece{from{opacity:0}}
   .ar line{stroke:#7fd8ff;stroke-opacity:.13;stroke-width:1}
   .nodo{fill:#0B1320;stroke:#00D9FF;stroke-width:1.5;opacity:.55;animation:latido 6.6s ease-in-out infinite}
@@ -103,7 +103,8 @@
   .compacto .iso{display:none}
   /* pausado fuera de pantalla o con la pestaña oculta */
   .fv:global([data-pausa]) :global(*){animation-play-state:paused!important}
-  @media (max-width:820px){.red{opacity:.22}.iso{opacity:.08;right:-40px;top:calc(50% - 100px)}}
+  /* en móvil el texto ocupa todo el ancho: sin red y con la luz más baja (contraste AA en cualquier instante) */
+  @media (max-width:820px){.red{display:none}.m1{opacity:.6}.m3{opacity:.5}.iso{opacity:.08;right:-40px;top:calc(50% - 100px)}}
   @media (prefers-reduced-motion:reduce){.fv *,.fv :global(*){animation:none!important}.pulso{display:none}.iso{opacity:.16}}
   @media (max-width:820px) and (prefers-reduced-motion:reduce){.iso{opacity:.08}}
   @media (forced-colors:active){.fv{display:none}}

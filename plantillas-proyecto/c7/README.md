@@ -13,6 +13,10 @@ Repositorio mínimo para el proyecto **«Un asistente con RAG sobre un corpus qu
 5. **Dos mejoras medidas**: cambia algo (fragmentación, búsqueda híbrida o reordenación, prompt, modelo, esfuerzo) y compara las versiones con los mismos casos: recall@k, MRR, exactitud con su intervalo de Wilson y coste. Guarda cada resultado en `evals/resultados/`.
 6. **Este README, reescrito para tu proyecto**: qué hace, cómo se ejecuta, resultados por versión, coste orientativo, modelo de amenazas breve y limitaciones.
 
+## Cómo empezar
+
+Copia esta carpeta (incluidos los archivos ocultos `.github/`, `.gitignore` y `.env.example`) como **raíz de un repositorio nuevo** tuyo en GitHub: la integración continua solo se activa si `.github/workflows/` está en la raíz. El primer commit saldrá en rojo, porque faltan las funciones y los casos; ese es el punto de partida.
+
 ## Cómo ejecutarlo
 
 ```bash

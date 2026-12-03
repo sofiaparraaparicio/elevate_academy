@@ -21,6 +21,10 @@
   import Blocks from '../components/Blocks.svelte';
   import {lab} from '../lib/lab.js';
   import {celebrar} from '../lib/store.svelte.js';
+  import FondoVivo from '../components/ui/FondoVivo.svelte';
+  import Palabras from '../components/ui/Palabras.svelte';
+  import {contar, revelar} from '../components/ui/movimiento.js';
+  let hecho = $state(false), cifra = $state(42);
   let {ruta} = $props();
 
   const TABS = [{id: 'info', label: 'Información'}, {id: 'calificaciones', label: 'Calificaciones'}, {id: 'notas', label: 'Notas'}, {id: 'recursos', label: 'Recursos'}];
@@ -107,6 +111,16 @@
       <DataTable columns={COLS} rows={filas} caption="Calificaciones del curso (ejemplo)" />
     </section>
 
+    <section><h2>Movimiento</h2>
+      <p class="muted">Todo sube: FondoVivo, Palabras, use:revelar, use:contar, use:brillo (tarjetas interactivas), .ea-check y Card destacada. Con «reducir movimiento», quieto.</p>
+      <div class="vivo on-dark"><FondoVivo /><div class="vivo-in"><p class="kicker">Portada</p><h3><Palabras texto="El progreso se construye" /></h3><p class="v-cifra"><span use:contar={cifra}>{cifra}</span>&nbsp;%</p></div></div>
+      <div class="row"><Button variant="secondary" onclick={() => (cifra = cifra === 42 ? 87 : 42)}>Cambiar la cifra</Button><label class="ck ea-check"><input type="checkbox" bind:checked={hecho} /><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" /></svg><span class="sr">Hecho</span></label><span>{hecho ? 'Hecho' : 'Pendiente'}</span></div>
+      <ul class="grid2 lista-rv" use:revelar={{hijos: ':scope > li'}}>
+        <li><Card destacada><h3>Destacada</h3><p class="muted">Borde con luz: lo que importa ahora.</p></Card></li>
+        <li><Card interactive><h3><a class="stretch" href="#ui">Interactiva con brillo</a></h3></Card></li>
+      </ul>
+    </section>
+
     <section><h2>Bloques de los apuntes</h2>
       <Blocks blocks={BLOQUES} />
     </section>
@@ -138,6 +152,12 @@
   .mono{color:var(--ink)}
   .ringc{font:700 1.25rem/1 var(--font-disp)}
   .tip-t{min-height:40px}
+  .vivo{position:relative;overflow:hidden;border-radius:var(--r-l);background:var(--band);color:#fff;min-height:180px;margin-block:12px}
+  .vivo-in{position:relative;padding:24px}
+  .vivo h3{color:#fff;font-size:var(--fs-2xl)}
+  .v-cifra{font:700 var(--fs-num)/1 var(--font-disp);font-variant-numeric:tabular-nums;margin-top:8px}
+  .ck{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+  .lista-rv{list-style:none;margin:12px 0 0;padding:0}
   .labdemo{margin-top:16px;min-height:420px}
   @media (max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
 </style>

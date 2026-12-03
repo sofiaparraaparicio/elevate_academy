@@ -17,7 +17,7 @@ Precios por uso de la API publicados por Anthropic y consultados el 3 de diciemb
 | Supuesto | Valor | De dónde sale |
 |---|---|---|
 | Consultas al mes | | (registro actual de consultas) |
-| Tokens de entrada por consulta (instrucciones + fragmentos + pregunta) | | (la herramienta lo muestra, o estima 1 token ≈ 0,75 palabras en español) |
+| Tokens de entrada por consulta (instrucciones + fragmentos + pregunta) | | (la herramienta lo muestra; si no, cuenta algo más de un token por palabra en español) |
 | Tokens de salida por consulta (respuesta + razonamiento) | | |
 | % de consultas con reintento | | |
 | Minutos de una persona por consulta hoy | | |

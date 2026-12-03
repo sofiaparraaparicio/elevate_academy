@@ -1,0 +1,13 @@
+# Entorno y cachés: se regeneran, no se suben
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secretos: nunca al repositorio
+.env
+
+# Datos: no se suben, salvo la muestra pequeña que usan las pruebas y el LEEME
+datos/*
+!datos/LEEME.md
+!datos/muestra.csv
