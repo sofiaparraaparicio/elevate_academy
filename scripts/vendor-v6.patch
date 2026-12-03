@@ -1,0 +1,661 @@
+--- figs.orig.js	2026-12-03 18:54:36.994568315 +0000
++++ /home/user/elevate-app/src/vendor/figs.js	2026-12-03 18:55:32.465837116 +0000
+@@ -1,5 +1,7 @@
+ /* Generado por scripts/convertir.mjs a partir de la v5. No lo edites a mano: edita el origen y vuelve a convertir. */
+ /* eslint-disable */
++/* v6 · arreglos de visualización (revisión visual-03) aplicados sobre el código convertido: ver «v6:» en los comentarios.
++   Si se vuelve a ejecutar convertir.mjs, hay que reaplicarlos (parche en scratchpad/v6/referencia/vendor-v6.patch). */
+ /* Bloques de los apuntes y figuras dibujadas */
+ /* los apuntes (js/apuntes/mN.js, con defer) se registran en este objeto: figs.js se carga antes */
+ window.APUNTES=window.APUNTES||{};
+@@ -40,7 +42,9 @@
+  ex:b=>`<div class="ex"><p><b>Ejercicio.</b> ${b[1]}</p><details><summary>Ver la solución</summary><div class="sol">${b[2]}</div></details></div>`,
+  flow:b=>`<figure class="dg flow"><ol>${steps(b[1])}</ol>${cap(b[2])}</figure>`,
+  loop:b=>`<figure class="dg flow loop"><ol>${steps(b[1])}</ol><div class="back" aria-hidden="true"><span>y vuelta a empezar</span></div>${cap(b[2])}</figure>`,
+- stack:b=>`<figure class="dg stack"><ol>${steps(b[1])}</ol>${cap(b[2])}</figure>`,
++ /* v6: si el pie habla de inclusión («contenida», ⊃), cajas anidadas; si no, capas con una rampa ordinal real */
++ stack:b=>{const inc=/contenid|⊃/i.test(b[2]||'');if(inc){const it=b[1].map(x=>String(x).split('|'));const nest=k=>k>=it.length?'':`<div class="nest-b" style="--p:${8+k*10}%"><p class="nest-l"><b>${it[k][0]}</b>${it[k][1]?`<span>${it[k][1]}</span>`:''}</p>${nest(k+1)}</div>`;return `<figure class="dg stack nest">${nest(0)}${cap(b[2])}</figure>`}
++  const n=b[1].length;return `<figure class="dg stack capas"><ol>${b[1].map((s,i)=>{const [t,d]=String(s).split('|');return `<li style="--k:${(n-i)/n}"><b>${t}</b>${d?`<span>${d}</span>`:''}</li>`}).join('')}</ol>${cap(b[2])}</figure>`},
+  compare:b=>`<figure class="dg compare" style="--n:${b[1].length}"><div class="cmp">${b[1].map(([t,items])=>`<div><h4>${t}</h4><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('')}</div>${cap(b[2])}</figure>`,
+  table:b=>{const hs=b[1].map(plain);return `<figure class="dg"><div class="scroll" data-label="Tabla: ${esc(hs.join(', ').slice(0,80))}"><table class="tbl stk"><thead><tr>${b[1].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${b[2].map(r=>`<tr>${r.map((c,i)=>`<td data-l="${esc(hs[i]||'')}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${cap(b[3])}</figure>`},
+  fig:b=>`<figure class="dg"><div class="fig-m" data-fig="${esc(b[1])}"></div>${cap(b[2])}</figure>`,
+@@ -63,6 +67,70 @@
+ };
+ 
+ /* ---------- figuras ---------- */
++
++/* ---------- v6: capa de tooltip y foco para los gráficos ----------
++   chartTip(caja, puntos, opciones): caja = contenedor posicionado del SVG; puntos() → [{x, y, t}] en px de la caja (t en HTML seguro).
++   Puntero: el punto más cercano (por x o en 2D, zona activa de 24 px o más). Teclado: la caja recibe el foco (Tab) y las flechas
++   recorren los puntos; el valor se anuncia en una región viva. Escape lo oculta. */
++const chartTip=(box,pts,o={})=>{if(box._ct)return box._ct;const mode=o.mode||'x',lim=o.lim||(mode==='xy'?26:48);
++ const tip=document.createElement('div');tip.className='ctip';tip.hidden=true;tip.setAttribute('aria-hidden','true');
++ const dot=document.createElement('i');dot.className='cdot';dot.hidden=true;dot.setAttribute('aria-hidden','true');
++ const lv=document.createElement('p');lv.className='sr';lv.setAttribute('aria-live','polite');box.append(tip,dot,lv);
++ box.tabIndex=0;box.dataset.ctip='';box.setAttribute('role','group');box.setAttribute('aria-label',(o.label||'Gráfico')+'. Usa las flechas para recorrer los valores.');
++ let idx=-1,t0=0;const P=()=>{try{return pts()||[]}catch(e){return[]}};
++ const hide=()=>{tip.hidden=true;dot.hidden=true};
++ const show=(i,say)=>{const A=P();if(!A.length){hide();return}i=Math.max(0,Math.min(A.length-1,i));idx=i;const p=A[i],W=box.clientWidth;
++  dot.hidden=false;dot.style.left=p.x+'px';dot.style.top=p.y+'px';tip.hidden=false;if(tip._h!==p.t){tip._h=p.t;tip.innerHTML=p.t}
++  const tw=tip.offsetWidth||160;tip.style.left=Math.max(tw/2+2,Math.min(W-tw/2-2,p.x))+'px';tip.style.top=p.y+'px';tip.classList.toggle('below',p.y<(tip.offsetHeight||40)+18);
++  if(say){clearTimeout(t0);t0=setTimeout(()=>{lv.textContent=plain(p.t)},120)}};
++ const near=e=>{const r=box.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,A=P();let b=-1,bd=1e9;A.forEach((p,i)=>{const d=mode==='xy'?Math.hypot(p.x-x,p.y-y):Math.abs(p.x-x)+(o.ydist?Math.abs(p.y-y)*.25:0);if(d<bd){bd=d;b=i}});return bd<=lim?b:-1};
++ box.addEventListener('pointermove',e=>{const b=near(e);if(b>=0)show(b);else if(document.activeElement!==box)hide()});
++ box.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){const b=near(e);if(b>=0)show(b)}});
++ box.addEventListener('pointerleave',()=>{if(document.activeElement!==box)hide()});
++ box.addEventListener('focus',()=>{const A=P();if(A.length)show(idx<0||idx>=A.length?A.length-1:idx,true)});
++ box.addEventListener('blur',hide);
++ box.addEventListener('keydown',e=>{const A=P();if(!A.length)return;const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
++  if(d){e.preventDefault();show((idx<0?A.length-1:idx)+d,true)}else if(e.key==='Home'){e.preventDefault();show(0,true)}else if(e.key==='End'){e.preventDefault();show(A.length-1,true)}else if(e.key==='Escape')hide()});
++ return box._ct={refresh:()=>{if(!tip.hidden&&idx>=0)show(idx)},hide}};
++window.chartTip=chartTip;
++/* tabla alternativa plegada: «Ver los datos en una tabla» */
++const altTable=(cap,heads,rows,sum='Ver los datos en una tabla')=>`<details class="alt-t"><summary>${sum}</summary><div class="scroll"><table class="lab-tbl alt-tb"><caption>${cap}</caption><thead><tr>${heads.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th scope="row">${c}</th>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
++window.altTable=altTable;
++/* número a la española con decimales fijos */
++const nf=(n,d=0)=>{let s=Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});if(/^-0([,.]0*)?$/.test(s))s=s.slice(1);return s.replace('-','−')};
++window.nf=nf;
++/* estilos de visualización de la v6 (sistema común: series, estados, neutros; sin degradados en marcas de datos) */
++const DVCSS=`
++.ctip{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,calc(-100% - 12px));width:max-content;max-width:min(260px,80vw);padding:6px 10px;border-radius:var(--r-m);background:var(--band);color:#fff;border:1px solid var(--rule-strong);font:500 var(--fs-xs)/1.45 var(--font-text);box-shadow:var(--elev-2);text-align:left}
++.ctip.below{transform:translate(-50%,14px)}
++.ctip b{font-family:var(--font-mono);font-weight:600;color:#7fd8ff}
++.cdot{position:absolute;z-index:5;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2.5px solid var(--ink);background:var(--bg);pointer-events:none}
++[data-ctip]{cursor:crosshair}
++[data-ctip]:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:var(--r-s)}
++details.alt-t{margin-top:10px;font-size:var(--fs-sm)}
++details.alt-t summary{cursor:pointer;color:var(--link);font-weight:600;min-height:40px;display:flex;align-items:center}
++.alt-tb th[scope=row]{font-weight:600;text-align:left}
++:root .dg.stack.nest{display:block}
++.nest-b{border:1px solid var(--line);border-radius:var(--r-l);padding:12px 14px 14px;background:color-mix(in srgb,var(--accent-fill) var(--p),var(--card))}
++.nest-b .nest-b{margin-top:10px}
++.nest-l{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
++.nest-l b{font:700 var(--fs-md)/1.3 var(--font-disp);color:var(--ink)}
++.nest-l span{font-size:var(--fs-sm);color:var(--ink-2)}
++:root .dg.stack.capas li,:root .dg.stack.capas li:nth-child(n){background:var(--card);color:var(--ink);border:1px solid var(--rule);padding-left:22px;box-shadow:inset 7px 0 0 color-mix(in srgb,var(--accent-fill) calc(12% + var(--k) * 88%),var(--card))}
++:root .dg.stack.capas li span,:root .dg.stack.capas li:first-child span{color:var(--ink-2)}
++:root .cm-g .ok{background:var(--ok-bg);color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 40%,transparent)}
++:root .cm-g .ko{background:var(--err-bg);color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--err) 40%,transparent)}
++.cm-g .ic{font-style:normal;font-weight:700;font-size:var(--fs-xs)}
++.cm-g .ok .ic{color:var(--ok)}.cm-g .ko .ic{color:var(--err)}
++:root .split .va,:root .cvx .va{background:var(--cyan2)}
++:root .legend i.va{background:var(--cyan2)}
++:root .split .sp-bar .va{color:#0B1320}
++.act-k{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:var(--fs-xs);color:var(--muted);margin-top:8px}
++.fx-l{font:600 12px var(--font-mono);fill:var(--ink-2)}
++.ref{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
++@media (forced-colors:active){.nest-b{border-color:CanvasText}.ctip{border:1px solid CanvasText}.cdot{border-color:Highlight}}
++`;
++if(!document.getElementById('v6-dv-css')){const st=document.createElement('style');st.id='v6-dv-css';st.textContent=DVCSS;document.head.appendChild(st)}
+ const FIGS={};
+ FIGS.mlprog=el=>{el.innerHTML=`<div class="mlprog">
+ <div class="mp-row"><p class="mp-k">Programación clásica</p><div class="mp-f"><span class="chip">Datos</span><i>+</i><span class="chip">Reglas</span><i>→</i><span class="chip dk">Programa</span><i>→</i><span class="chip ac">Respuestas</span></div></div>
+@@ -75,8 +143,8 @@
+ 
+ FIGS.confusion=el=>{el.innerHTML=`<div class="cm"><div class="cm-g">
+ <span></span><b class="cm-h">Predicho positivo</b><b class="cm-h">Predicho negativo</b>
+-<b class="cm-v">Real positivo</b><span class="ok"><b>40</b>verdaderos positivos</span><span class="ko"><b>5</b>falsos negativos</span>
+-<b class="cm-v">Real negativo</b><span class="ko"><b>10</b>falsos positivos</span><span class="ok"><b>45</b>verdaderos negativos</span></div>
++<b class="cm-v">Real positivo</b><span class="ok"><b>40</b><i class="ic" aria-hidden="true">✓</i>verdaderos positivos</span><span class="ko"><b>5</b><i class="ic" aria-hidden="true">✕</i>falsos negativos</span>
++<b class="cm-v">Real negativo</b><span class="ko"><b>10</b><i class="ic" aria-hidden="true">✕</i>falsos positivos</span><span class="ok"><b>45</b><i class="ic" aria-hidden="true">✓</i>verdaderos negativos</span></div>
+ <dl class="cm-m"><div><dt>Exactitud</dt><dd>(40 + 45) / 100 = <b>0,85</b></dd></div><div><dt>Precisión</dt><dd>40 / (40 + 10) = <b>0,80</b></dd></div><div><dt>Recall</dt><dd>40 / (40 + 5) ≈ <b>0,89</b></dd></div><div><dt>F1</dt><dd>2 · 0,80 · 0,89 / (0,80 + 0,89) ≈ <b>0,84</b></dd></div></dl></div>`};
+ 
+ FIGS.vectors=el=>{el.innerHTML=`<div class="fbox" style="height:300px"><svg aria-hidden="true" focusable="false"></svg></div><ul class="calc"><li>a · b = 3·4 + 2·1 = <b>14</b></li><li>‖a‖ = √13 ≈ 3,61 y ‖b‖ = √17 ≈ 4,12</li><li>cos θ = 14 / (3,61 · 4,12) ≈ <b>0,94</b>, así que θ ≈ 19,7°</li></ul>`;
+@@ -93,18 +161,21 @@
+   if(W>460)o+=`<text x="${X(px)}" y="${Y(py)+30}" class="t m" text-anchor="middle">proyección de a sobre b</text>`;
+   s.innerHTML=o})};
+ 
+-FIGS.normal=el=>{el.innerHTML=`<div class="fbox" style="height:260px"><svg aria-hidden="true" focusable="false"></svg></div><div class="legend"><span><i style="background:color-mix(in srgb,var(--blue) 55%,var(--bg))"></i>μ ± 1σ: cerca del 68 %</span><span><i style="background:color-mix(in srgb,var(--blue) 30%,var(--bg))"></i>μ ± 2σ: cerca del 95 %</span><span><i style="background:color-mix(in srgb,var(--blue) 14%,var(--bg))"></i>μ ± 3σ: cerca del 99,7 %</span></div>`;
+- const s=el.querySelector('svg');live(s.parentNode,()=>{const W=s.clientWidth,H=s.clientHeight,m=16,b=H-34,top=18,X=z=>m+(z+3.7)/7.4*(W-2*m),pdf=z=>Math.exp(-z*z/2),Y=v=>b-v*(b-top);
++FIGS.normal=el=>{el.innerHTML=`<div class="fbox" style="height:260px"><svg aria-hidden="true" focusable="false"></svg></div><div class="legend"><span><i style="background:color-mix(in srgb,var(--blue) 55%,var(--bg))"></i>μ ± 1σ: cerca del 68 %</span><span><i style="background:color-mix(in srgb,var(--blue) 30%,var(--bg))"></i>μ ± 2σ: cerca del 95 %</span><span><i style="background:color-mix(in srgb,var(--blue) 14%,var(--bg))"></i>μ ± 3σ: cerca del 99,7 %</span></div>${altTable('Probabilidad de caer a menos de k desviaciones típicas de la media',['Intervalo','Probabilidad','Fuera del intervalo'],[['μ ± 1σ','68,3 %','31,7 %'],['μ ± 2σ','95,4 %','4,6 %'],['μ ± 3σ','99,7 %','0,3 %']])}`;
++ const s=el.querySelector('svg');const PH=[];chartTip(s.parentNode,()=>PH,{label:'Curva normal estándar'});live(s.parentNode,()=>{const W=s.clientWidth,H=s.clientHeight,m=16,b=H-34,top=18,X=z=>m+(z+3.7)/7.4*(W-2*m),pdf=z=>Math.exp(-z*z/2),Y=v=>b-v*(b-top);
+   const area=(a,c)=>{let d=`M${X(a)} ${b}`;for(let z=a;z<=c+1e-9;z+=.05)d+=`L${X(z)} ${Y(pdf(z))}`;return d+`L${X(c)} ${b}Z`};
+   let o=`<path d="${area(-3,3)}" style="fill:color-mix(in srgb,var(--blue) 14%,var(--bg))"/><path d="${area(-2,2)}" style="fill:color-mix(in srgb,var(--blue) 30%,var(--bg))"/><path d="${area(-1,1)}" style="fill:color-mix(in srgb,var(--blue) 55%,var(--bg))"/>`;
+   let d='';for(let z=-3.7;z<=3.7;z+=.05)d+=(d?'L':'M')+X(z)+' '+Y(pdf(z));o+=`<path d="${d}" class="cv"/><line x1="${m}" x2="${W-m}" y1="${b}" y2="${b}" class="ax"/>`;
+   const lab=W<480?[[-2,'−2σ'],[-1,'−σ'],[0,'μ'],[1,'+σ'],[2,'+2σ']]:[[-3,'μ − 3σ'],[-2,'μ − 2σ'],[-1,'μ − σ'],[0,'μ'],[1,'μ + σ'],[2,'μ + 2σ'],[3,'μ + 3σ']];
+   lab.forEach(([z,t])=>o+=`<line x1="${X(z)}" x2="${X(z)}" y1="${b}" y2="${b+5}" class="ax"/><text x="${X(z)}" y="${b+22}" class="t" text-anchor="middle">${t}</text>`);
+-  o+=`<text x="${X(0)}" y="${Y(.42)}" class="t halo" text-anchor="middle">68 %</text>`;s.innerHTML=o})};
++  o+=`<text x="${X(0)}" y="${Y(.42)}" class="t halo" text-anchor="middle">68 %</text>`;s.innerHTML=o;
++  /* v6: un punto por cada media desviación típica, con la densidad y la probabilidad acumulada */
++  const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
++  PH.length=0;for(let z=-3;z<=3.001;z+=.5)PH.push({x:X(z),y:Y(pdf(z)),t:`<b>z = ${nf(z,1)}</b> · densidad ${nf(pdf(z)*.3989,3)}<br>Por debajo: ${nf(Phi(z)*100,1)} %`})})};
+ 
+ FIGS.neuron=el=>{el.innerHTML=`<div class="fbox" style="height:240px"><svg aria-hidden="true" focusable="false"></svg></div><p class="calc c">ŷ = f(w<sub>1</sub>x<sub>1</sub> + w<sub>2</sub>x<sub>2</sub> + w<sub>3</sub>x<sub>3</sub> + b)</p>`;
+  const s=el.querySelector('svg');live(s.parentNode,()=>{const W=s.clientWidth,H=s.clientHeight,ix=30,sx=W*.52,fx=W*.74,ox=W-30,cy=H/2-6,ys=[cy-70,cy,cy+70];let o='';
+-  ys.forEach((y,i)=>{o+=`<line x1="${ix+20}" y1="${y}" x2="${sx-26}" y2="${cy+(i-1)*10}" class="ed"/>`;const mx=(ix+sx)/2,my=(y+cy+(i-1)*10)/2;o+=`<text x="${mx}" y="${my-8}" class="t b" text-anchor="middle">w<tspan baseline-shift="sub" font-size="11">${i+1}</tspan></text>`});
++  ys.forEach((y,i)=>{o+=`<line x1="${ix+20}" y1="${y}" x2="${sx-26}" y2="${cy+(i-1)*10}" class="ed"/>`;/* v6: la etiqueta va al 40 % del tramo y a 12 px de la línea, por fuera (arriba la de arriba, abajo la de abajo) */const x1=ix+20,y1=y,x2=sx-26,y2=cy+(i-1)*10,mx=x1+(x2-x1)*.4,my=y1+(y2-y1)*.4,off=i===2?16:-9;o+=`<text x="${mx}" y="${my+off}" class="t b halo" text-anchor="middle">w<tspan baseline-shift="sub" font-size="11">${i+1}</tspan></text>`});
+   ys.forEach((y,i)=>o+=`<circle cx="${ix}" cy="${y}" r="20" class="nin"/><text x="${ix}" y="${y+5}" class="t w" text-anchor="middle">x<tspan baseline-shift="sub" font-size="11">${i+1}</tspan></text>`);
+   o+=`<line x1="${sx}" y1="${cy+60}" x2="${sx}" y2="${cy+27}" class="ed"/><text x="${sx}" y="${cy+78}" class="t b" text-anchor="middle">b</text>`;
+   o+=`<circle cx="${sx}" cy="${cy}" r="26" class="nsum"/><text x="${sx}" y="${cy+8}" class="t big" text-anchor="middle">Σ</text>`;
+@@ -113,16 +184,22 @@
+   if(W>500)o+=`<text x="${sx}" y="${cy-38}" class="t m" text-anchor="middle">suma ponderada</text><text x="${fx}" y="${cy-32}" class="t m" text-anchor="middle">activación</text>`;
+   s.innerHTML=o})};
+ 
+-FIGS.activations=el=>{el.innerHTML=`<div class="fbox act" style="height:220px"><svg aria-hidden="true" focusable="false"></svg></div><div class="legend f3"><span>Sigmoide: σ(z) = 1 / (1 + e<sup>−z</sup>), entre 0 y 1</span><span>Tangente hiperbólica: tanh(z), entre −1 y 1</span><span>ReLU(z) = max(0, z)</span></div>`;
+- const s=el.querySelector('svg'),box=s.parentNode;live(box,()=>{const W=s.clientWidth,stack=W<560,ph=stack?170:H0(),pw=stack?W:(W-24)/3;box.style.height=(stack?ph*3+20:ph)+'px';
+-  const H=s.clientHeight;const fs=[['Sigmoide',z=>1/(1+Math.exp(-z)),-1.2,1.2],['tanh',z=>Math.tanh(z),-1.2,1.2],['ReLU',z=>Math.max(0,z),-1,4]];let o='';
+-  fs.forEach(([n,f,y0,y1],k)=>{const ox=stack?0:k*(pw+12),oy=stack?k*(ph+10):0,m=22,X=z=>ox+m+(z+4)/8*(pw-2*m),Y=v=>oy+ph-m-(v-y0)/(y1-y0)*(ph-2*m-14);
+-   o+=`<rect x="${ox}" y="${oy}" width="${pw}" height="${ph}" rx="10" class="pn"/><text x="${ox+14}" y="${oy+22}" class="t b">${n}</text>`;
++FIGS.activations=el=>{
++ /* v6: sigmoide y tanh comparten eje y (de −1 a 1, marcas en −1, 0 y 1, referencias punteadas en 0 y 1); ReLU tiene su propia
++    escala (de 0 a 4) y lo dice. Eje z con −4, 0 y 4. La fórmula va dentro de cada panel. Tooltip por z y tabla alternativa. */
++ const fs=[['Sigmoide','σ(z) = 1 / (1 + e⁻ᶻ)',z=>1/(1+Math.exp(-z)),-1.15,1.15,[-1,0,1],'entre 0 y 1'],['Tangente hiperbólica','tanh(z)',z=>Math.tanh(z),-1.15,1.15,[-1,0,1],'entre −1 y 1'],['ReLU','max(0, z)',z=>Math.max(0,z),-.6,4.3,[0,2,4],'escala propia: de 0 a 4']];
++ const Z=[-4,-2,-1,0,1,2,4];
++ el.innerHTML=`<div class="fbox act" style="height:220px"><svg aria-hidden="true" focusable="false"></svg></div><p class="act-k"><span>Sigmoide y tanh comparten la misma escala vertical; la de ReLU es distinta.</span></p>${altTable('Valor de cada función de activación',['z',...fs.map(f=>f[0])],Z.map(z=>[nf(z),...fs.map(f=>nf(f[2](z),2))]))}`;
++ const s=el.querySelector('svg'),box=s.parentNode,PT=[];chartTip(box,()=>PT,{mode:'xy',lim:40,label:'Funciones de activación: sigmoide, tanh y ReLU'});
++ live(box,()=>{const W=s.clientWidth,stack=W<560,ph=stack?180:230,pw=stack?W:(W-24)/3;box.style.height=(stack?ph*3+20:ph)+'px';let o='';PT.length=0;
++  fs.forEach(([n,fx,f,y0,y1,tk,rg],k)=>{const ox=stack?0:k*(pw+12),oy=stack?k*(ph+10):0,ml=30,mr=12,mt=48,mb=26,X=z=>ox+ml+(z+4)/8*(pw-ml-mr),Y=v=>oy+mt+(y1-v)/(y1-y0)*(ph-mt-mb);
++   o+=`<rect x="${ox}" y="${oy}" width="${pw}" height="${ph}" rx="10" class="pn"/><text x="${ox+12}" y="${oy+20}" class="t b">${n}</text><text x="${ox+12}" y="${oy+37}" class="fx-l">${fx} · ${rg}</text>`;
++   tk.forEach(v=>{o+=`<text x="${X(-4)-6}" y="${Y(v)+4}" class="t s" text-anchor="end">${nf(v)}</text>`;if(v!==0)o+=`<line x1="${X(-4)}" x2="${X(4)}" y1="${Y(v)}" y2="${Y(v)}" class="ref"/>`});
+    o+=`<line x1="${X(-4)}" x2="${X(4)}" y1="${Y(0)}" y2="${Y(0)}" class="ax"/><line x1="${X(0)}" x2="${X(0)}" y1="${Y(y1)}" y2="${Y(y0)}" class="ax"/>`;
+-   let d='';for(let z=-4;z<=4.001;z+=.1)d+=(d?'L':'M')+X(z)+' '+Y(f(z));o+=`<path d="${d}" class="cv"/>`;
+-   o+=`<text x="${X(0)-6}" y="${Y(1)+5}" class="t m" text-anchor="end">1</text>`});
+-  s.innerHTML=o});
+- function H0(){return 220}};
++   [-4,0,4].forEach(z=>o+=`<text x="${X(z)}" y="${oy+ph-8}" class="t s" text-anchor="${z<0?'start':z>0?'end':'middle'}">z = ${nf(z)}</text>`);
++   let d='';for(let z=-4;z<=4.001;z+=.1)d+=(d?'L':'M')+X(z).toFixed(1)+' '+Y(f(z)).toFixed(1);o+=`<path d="${d}" class="cv"/>`;
++   Z.forEach(z=>PT.push({x:X(z),y:Y(f(z)),t:`<b>${n}</b><br>z = ${nf(z)} → ${nf(f(z),2)}`}))});
++  s.innerHTML=o})};
+ 
+ window.FIGS=FIGS;
+ })();
+--- labs1.orig.js	2026-12-03 18:54:36.995964886 +0000
++++ /home/user/elevate-app/src/vendor/labs1.js	2026-12-03 19:02:58.131502825 +0000
+@@ -1,5 +1,7 @@
+ /* Generado por scripts/convertir.mjs a partir de la v5. No lo edites a mano: edita el origen y vuelve a convertir. */
+ /* eslint-disable */
++/* v6 · arreglos de visualización (revisión visual-03) aplicados sobre el código convertido: ver «v6:» en los comentarios.
++   Si se vuelve a ejecutar convertir.mjs, hay que reaplicarlos (parche en scratchpad/v6/referencia/vendor-v6.patch). */
+ import './figs.js';
+ /* Laboratorios interactivos (1 de 2): temp, gd, overfit, playground, attn, retrieval.
+    Interfaz con el resto de la web: window.LABS[nombre](el) monta el laboratorio en un <div class="lab" data-lab="nombre">.
+@@ -16,6 +18,13 @@
+ const num=(n,d=2,fix=false)=>{if(!isFinite(n))return n>0?'∞':n<0?'−∞':'–';let s=n.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:fix?d:0,useGrouping:false});if(/^-0([,.]0*)?$/.test(s))s=s.slice(1);return s.replace('-','−')};
+ const setHTML=(n,h)=>{if(n._h!==h){n._h=h;n.innerHTML=h}};
+ const pct=(x,d=0)=>num(x*100,d)+NB+'%';
++/* v6: porcentaje con decimales fijos («14,0 %» junto a «34,4 %») */
++const pctF=(x,d=1)=>num(x*100,d,true)+NB+'%';
++/* v6: enteros que suman exactamente `total` (mayor resto): las filas de porcentajes suman 100 */
++const LR=(vals,total=100)=>{const sum=vals.reduce((a,b)=>a+b,0);if(!sum)return vals.map(()=>0);const raw=vals.map(v=>v*total/sum),base=raw.map(Math.floor);let left=total-base.reduce((a,b)=>a+b,0);raw.map((v,i)=>[v-base[i],i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,i])=>{if(left>0){base[i]++;left--}});return base};
++/* v6: los campos numéricos son de texto con teclado decimal: aceptan coma y punto, y muestran coma */
++const parseNum=v=>{const t=String(v).trim().replace(/\u2212/g,'-').replace(',','.');return t===''||t==='-'?NaN:Number(t)};
++const tip=(box,pts,o)=>window.chartTip?window.chartTip(box,pts,o):{refresh(){},hide(){}};
+ const rand=seed=>()=>(seed=seed*16807%2147483647)/2147483647;
+ const gauss=r=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r());
+ /* barajado sin sesgo (Fisher-Yates) */
+@@ -46,7 +55,7 @@
+ .lab button:disabled{opacity:.55;cursor:not-allowed}
+ .lab .lab-note{font-size:.875rem;color:var(--muted);margin-top:8px;max-width:75ch}
+ .lab .lab-warn{margin-top:12px;padding:10px 14px;border-left:4px solid var(--err,#d92d4a);background:color-mix(in srgb,var(--err,#d92d4a) 7%,var(--bg));border-radius:6px;font-size:.9375rem}
+-.lab .lab-ok{margin-top:12px;padding:10px 14px;border-left:4px solid var(--blue);background:var(--surf);border-radius:6px;font-size:.9375rem}
++.lab .lab-ok{margin-top:12px;padding:10px 14px;border-left:4px solid var(--ink);background:var(--surf);border-radius:6px;font-size:.9375rem}
+ .lab details.lab-alt{margin-top:10px;font-size:.875rem}
+ .lab details.lab-alt summary{cursor:pointer;color:var(--link);font-weight:600;padding:8px 0}
+ .lab .lab-tbl{border-collapse:collapse;font-size:.8125rem;font-variant-numeric:tabular-nums;margin-top:4px}
+@@ -61,9 +70,9 @@
+ .lab .lt-t{width:100%;border-collapse:collapse;font-size:.9375rem}
+ .lab .lt-t th{font-size:.8125rem;color:var(--muted);text-align:left;font-weight:600;padding:4px 6px}
+ .lab .lt-t td{padding:3px 6px;vertical-align:middle}
+-.lab .lt-t input{width:5.2em;min-height:36px;font:inherit;font-variant-numeric:tabular-nums;padding:4px 6px;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--ink)}
++.lab .lt-t input{width:5.2em;text-align:right;min-height:36px;font:inherit;font-variant-numeric:tabular-nums;padding:4px 6px;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--ink)}
+ .lab .lt-b{display:grid;grid-template-columns:minmax(0,1fr) 4.6em;gap:8px;align-items:center}
+-.lab .lt-b div{height:14px;background:var(--surf);border-radius:6px;overflow:hidden;border:1px solid var(--rule)}
++.lab .lt-b div{height:14px;background:var(--data-track);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+ .lab .lt-b i{display:block;height:100%;background:var(--blue);border-radius:5px}
+ .lab .lt-b b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .lab .lt-t tr.out td{color:var(--muted)}
+@@ -75,11 +84,25 @@
+ .lab .gd-c{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 20px;margin-bottom:14px;align-items:end}
+ /* sobreajuste */
+ .lab .of-e .lte{stroke-dasharray:6 4}
++.lab .of-k{margin-top:6px}
++:root .lab .fit{stroke:var(--ink);stroke-width:2.6}
++:root .lab .pte{fill:var(--bg);stroke:var(--cyan2);stroke-width:2}
++:root .lab .k-fit{background:var(--ink)}
++:root .lab .k-te{border:2px solid var(--cyan2);background:transparent}
++.lab .of-lb{font:600 12px var(--font-text);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
++.lab .of-lb.tr{fill:var(--blue)}.lab .of-lb.va{fill:var(--ink);}
++.lab .of-lb.cu{fill:var(--ink);font-weight:700}
++.lab .mini-ax{font:500 11px var(--font-mono);fill:var(--muted)}
++.lab .mini-last{font:600 11px var(--font-mono);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+ .lab .k-lvd{display:inline-block;width:22px;height:0;border-top:3px dashed var(--cyan2);vertical-align:middle}
+ .lab .k-ltd{display:inline-block;width:22px;height:0;border-top:3px solid var(--blue);vertical-align:middle}
++.lab .k-fitl{display:inline-block;width:22px;height:0;border-top:3px solid var(--ink);vertical-align:middle}
+ .lab .k-tru{display:inline-block;width:22px;height:0;border-top:2px dashed var(--muted);vertical-align:middle}
+ /* red */
+ .lab .pg-st{grid-template-columns:repeat(2,minmax(0,1fr))}
++.lab .pg-h{height:92px;min-height:92px}
++@media(max-width:640px){:root .lab .pg{grid-template-columns:minmax(0,1fr)}}
++@media(max-width:420px){:root .lab .at-mt{border-spacing:1px;font-size:.625rem}:root .lab .at-mt td{min-width:22px;height:24px;padding:0}:root .lab .at-mt tbody th{max-width:4.6em;overflow:hidden;text-overflow:ellipsis}:root .lab .at-mt th{padding:1px 2px}:root .lab .at-mt thead th{height:70px}}
+ .lab .pg-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8125rem;color:var(--muted);margin-top:8px}
+ /* atención */
+ .lab .tok[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:1px;background:var(--bg)}
+@@ -93,25 +116,33 @@
+ .lab .at-mt thead th{writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;height:78px;vertical-align:bottom}
+ .lab .at-mt tbody th{text-align:right}
+ .lab .at-mt tbody tr.on th{color:var(--link)}
+-.lab .at-mt td{min-width:32px;height:28px;text-align:center;border-radius:4px;background:color-mix(in srgb,var(--blue) var(--w),var(--surf));color:var(--ink);cursor:pointer}
++.lab .at-mt td{min-width:28px;height:28px;padding:0 2px;text-align:center;border-radius:4px;background:color-mix(in srgb,var(--blue) var(--w),var(--surf));color:var(--ink);cursor:pointer}
+ .lab .at-mt td.hi{color:#fff}
+ .lab .at-mt td.msk{background:repeating-linear-gradient(45deg,var(--surf) 0 4px,var(--bg) 4px 8px);color:var(--muted);cursor:default}
+ .lab .at-mt tr.on td:not(.msk){box-shadow:inset 0 0 0 2px var(--ink)}
+ .lab .at-hint{display:none;font-size:.8125rem;color:var(--muted)}
+-@media(max-width:700px){.lab .at-hint{display:block}}
++/* v6: la matriz cabe desde 352 px; solo por debajo hay que desplazarla */@media(max-width:340px){.lab .at-hint{display:block}}
+ /* recuperación */
+-.lab .rt-l li{grid-template-columns:24px minmax(0,1fr) 70px 44px}
++.lab .rt-l li{grid-template-columns:24px minmax(0,1fr) 84px 44px}
++.lab .rt-l li.rt-h{padding-block:0;font-size:.75rem;color:var(--muted);background:none}
++.lab .rt-sc{position:relative;height:16px;font:500 .6875rem/16px var(--font-mono)}
++.lab .rt-sc span{position:absolute;top:0;transform:translateX(-50%)}.lab .rt-sc span:first-child{transform:none;left:0}.lab .rt-sc span:last-child{transform:none;right:0}
++.lab .rt-sc .u{left:50%;color:var(--ink);font-weight:600}
++:root .lab .rb{position:relative;height:10px;background:var(--data-track);border-radius:3px;overflow:visible}
++:root .lab .rb i{background:var(--line);border-radius:3px}
++:root .lab .rt-l li.top .rb i{background:var(--accent-fill)}
++.lab .rb::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;background:var(--ink)}
+ .lab .rt-l .rc{display:block;font-size:.8125rem;color:var(--muted)}
+ .lab .rt-l li.top .rc{color:var(--ink)}
+ .lab .rt-l em{font-style:normal;font-weight:700;color:var(--ink)}
+ .lab .rt-th{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
+-@media(max-width:600px){.lab .rt-l li{grid-template-columns:22px minmax(0,1fr) 44px}}
++@media(max-width:600px){.lab .rt-l li{grid-template-columns:22px minmax(0,1fr) 64px 40px}.lab .rt-l li.rt-h .rx{visibility:hidden}}
+ `;
+ const addCSS=()=>{if(document.getElementById('labs-v4-css'))return;const s=document.createElement('style');s.id='labs-v4-css';s.textContent=css;document.head.appendChild(s)};
+ addCSS();
+ /* forma de una clase o categoría, para no depender solo del color */
+ const shape=(k,x,y,r,attrs)=>{if(k==='sq')return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" rx="1.5" ${attrs}/>`;if(k==='tri')return `<path d="M${x} ${y-r*1.2}L${x+r*1.1} ${y+r*.8}L${x-r*1.1} ${y+r*.8}Z" ${attrs}/>`;if(k==='dia')return `<path d="M${x} ${y-r*1.25}L${x+r*1.25} ${y}L${x} ${y+r*1.25}L${x-r*1.25} ${y}Z" ${attrs}/>`;return `<circle cx="${x}" cy="${y}" r="${r}" ${attrs}/>`};
+-const KIT={setHTML,q,qa,nid,num,pct,rand,gauss,shuffle,live,head,rng,setR,radios,pickRadio,onRadio,sayer,colorOf,shape,NB};
++const KIT={setHTML,q,qa,nid,num,pct,pctF,LR,parseNum,tip,rand,gauss,shuffle,live,head,rng,setR,radios,pickRadio,onRadio,sayer,colorOf,shape,NB};
+ window.LABKIT=KIT;
+ 
+ /* ---------- temperatura ---------- */
+@@ -121,7 +152,7 @@
+  el.innerHTML=head(el,'Temperatura: cómo elige la siguiente palabra','Las puntuaciones son ilustrativas, no salen de un modelo real. El cálculo sí es el real: softmax con temperatura y recorte top-p.')+`<p class="lt-p">Para aprender machine learning lo más importante es <b class="lt-w">…</b></p>
+  <div class="lab-c">${rng('t','Temperatura T',.1,2,.05,1)}${rng('p','Top-p (núcleo)',.1,1,.05,1)}</div>
+  <p class="lab-f">p<sub>i</sub> = e<sup>z<sub>i</sub>/T</sup> / Σ<sub>j</sub> e<sup>z<sub>j</sub>/T</sup></p>
+- <table class="lt-t"><caption class="sr">Logits editables y probabilidad resultante de cada palabra</caption><thead><tr><th scope="col">Palabra</th><th scope="col">Logit z</th><th scope="col" class="zt">z / T</th><th scope="col">Probabilidad</th></tr></thead><tbody>${W0.map(([w,z],i)=>`<tr data-i="${i}"><th scope="row">${w}</th><td><input type="number" step="0.1" min="-10" max="10" value="${z}" data-z="${i}" aria-label="Logit de «${w}»"></td><td class="zt"></td><td><div class="lt-b"><div><i></i></div><b></b></div></td></tr>`).join('')}</tbody></table>
++ <table class="lt-t"><caption class="sr">Logits editables y probabilidad resultante de cada palabra</caption><thead><tr><th scope="col">Palabra</th><th scope="col">Logit z</th><th scope="col" class="zt">z / T</th><th scope="col">Probabilidad</th></tr></thead><tbody>${W0.map(([w,z],i)=>`<tr data-i="${i}"><th scope="row">${w}</th><td><input type="text" inputmode="decimal" autocomplete="off" value="${num(z,1)}" data-z="${i}" aria-label="Logit de «${w}» (entre −10 y 10)"></td><td class="zt"></td><td><div class="lt-b"><div><i></i></div><b></b></div></td></tr>`).join('')}</tbody></table>
+  <p class="lt-s"></p>
+  <div class="lbtns" style="margin-top:12px"><button type="button" class="lb" data-a="one">Muestrear</button><button type="button" class="lb ghost" data-a="many">Muestrear 20 veces</button><button type="button" class="lb ghost" data-a="greedy">Elegir la más probable</button><button type="button" class="lb ghost" data-a="reset">Restablecer los logits</button></div>
+  <p class="lab-o">Cambia la temperatura o escribe otros logits y mira cómo se reparte la probabilidad. Después, muestrea.</p>`;
+@@ -130,18 +161,18 @@
+  const nucleus=p=>{const ord=p.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);const keep=new Set();let acc=0;for(const [v,i] of ord){keep.add(i);acc+=v;if(acc>=tp-1e-9)break}return keep};
+  const Pn=()=>{const p=P(),k=nucleus(p),s=[...k].reduce((a,i)=>a+p[i],0);return p.map((v,i)=>k.has(i)?v/s:0)};
+  const H=p=>-p.reduce((a,v)=>a+(v>0?v*Math.log2(v):0),0);
+- const summary=()=>{const p=P(),pn=Pn(),k=nucleus(p),top=pn.indexOf(Math.max(...pn));return `Con T = ${num(t)}${tp<1?` y top-p = ${num(tp)}`:''}, la más probable es «${W0[top][0]}» (${pct(pn[top],1)}). ${tp<1?`El núcleo se queda con ${k.size} de 8 palabras; las demás no pueden salir. `:''}Entropía: ${num(H(pn),2)} bits (con 8 palabras, el máximo es 3).`};
++ const summary=()=>{const p=P(),pn=Pn(),k=nucleus(p),top=pn.indexOf(Math.max(...pn));return `Con T = ${num(t)}${tp<1?` y top-p = ${num(tp)}`:''}, la más probable es «${W0[top][0]}» (${pctF(pn[top])}). ${tp<1?`El núcleo se queda con ${k.size} de 8 palabras; las demás no pueden salir. `:''}Entropía: ${num(H(pn),2)} bits (con 8 palabras, el máximo es 3).`};
+  const draw=()=>{const p=P(),pn=Pn(),k=nucleus(p);setR(el,'t',num(t),'T = '+num(t));setR(el,'p',tp<1?num(tp):'1 (sin recorte)','top-p = '+num(tp));
+-  qa(el,'.lt-t tbody tr').forEach((tr,i)=>{tr.classList.toggle('out',!k.has(i));q(tr,'.zt').textContent=num(Z[i]/t,2);q(tr,'.lt-b i').style.width=(pn[i]*100).toFixed(1)+'%';q(tr,'.lt-b b').textContent=k.has(i)?pct(pn[i],1):'fuera'});
++  qa(el,'.lt-t tbody tr').forEach((tr,i)=>{tr.classList.toggle('out',!k.has(i));q(tr,'.zt').textContent=num(Z[i]/t,2);q(tr,'.lt-b i').style.width=(pn[i]*100).toFixed(1)+'%';q(tr,'.lt-b b').textContent=k.has(i)?pctF(pn[i]):'fuera'});
+   q(el,'.lt-s').textContent=summary()};
+  const pick=()=>{const p=Pn();let u=Math.random(),i=0;while(i<p.length-1&&(u-=p[i])>0)i++;while(p[i]===0&&i>0)i--;return i};
+  el.addEventListener('input',e=>{const k=e.target.dataset.k;if(k==='t'){t=+e.target.value;draw();say(summary())}if(k==='p'){tp=+e.target.value;draw();say(summary())}
+-  if(e.target.dataset.z!=null){const v=e.target.valueAsNumber;if(isFinite(v)){Z[+e.target.dataset.z]=Math.max(-10,Math.min(10,v));draw();say(summary(),1000)}}});
++  if(e.target.dataset.z!=null){const v=parseNum(e.target.value);if(isFinite(v)){Z[+e.target.dataset.z]=Math.max(-10,Math.min(10,v));draw();say(summary(),1000)}}});
+  el.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const o=q(el,'.lab-o'),pn=Pn();let msg;
+-  if(a==='one'){const i=pick();q(el,'.lt-w').textContent=W0[i][0];msg=`Ha salido «${W0[i][0]}», que tenía una probabilidad del ${pct(pn[i],1)}.`}
+-  else if(a==='greedy'){const i=pn.indexOf(Math.max(...pn));q(el,'.lt-w').textContent=W0[i][0];msg=`Decodificación voraz: siempre «${W0[i][0]}» (${pct(pn[i],1)}), sin azar. Es lo mismo que una temperatura muy cercana a 0.`}
++  if(a==='one'){const i=pick();q(el,'.lt-w').textContent=W0[i][0];msg=`Ha salido «${W0[i][0]}», que tenía una probabilidad del ${pctF(pn[i])}.`}
++  else if(a==='greedy'){const i=pn.indexOf(Math.max(...pn));q(el,'.lt-w').textContent=W0[i][0];msg=`Decodificación voraz: siempre «${W0[i][0]}» (${pctF(pn[i])}), sin azar. Es lo mismo que una temperatura muy cercana a 0.`}
+   else if(a==='many'){const c=W0.map(()=>0);for(let k=0;k<20;k++)c[pick()]++;msg='En 20 muestras: '+W0.map((x,i)=>[x[0],c[i],pn[i]]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([w,n,p])=>`${w} ×${n} (esperado ${num(p*20,1)})`).join(', ')+'. Con pocas muestras, las frecuencias se separan de las probabilidades; con muchas, se acercan.'}
+-  else if(a==='reset'){Z=W0.map(x=>x[1]);qa(el,'[data-z]').forEach((inp,i)=>inp.value=Z[i]);draw();msg='Logits restablecidos.'}
++  else if(a==='reset'){Z=W0.map(x=>x[1]);qa(el,'[data-z]').forEach((inp,i)=>inp.value=num(Z[i],1));draw();msg='Logits restablecidos.'}
+   o.textContent=msg;say(msg,150)});
+  draw()};
+ 
+@@ -159,6 +190,8 @@
+  <div class="gd-g"><div class="fbox gd-m"><svg role="img" aria-label="Curva de pérdida"></svg></div><div><p class="mini-t">Pérdida en cada iteración</p><div class="fbox gd-s"><svg role="img" aria-label="Pérdida por iteración"></svg></div></div></div><p class="lab-o"></p>
+  <details class="lab-alt"><summary>Ver las iteraciones en una tabla</summary><div class="gd-tb"></div></details>`;
+  const sm=q(el,'.gd-m svg'),ss=q(el,'.gd-s svg'),C=()=>F[fn],eta=()=>ETA[ei];
++ /* v6: tooltip y foco en las dos gráficas */
++ let smP=[],ssP=[];const tM=tip(q(el,'.gd-m'),()=>smP,{mode:'xy',lim:30,label:'Curva de pérdida con el camino de la bola'}),tS=tip(q(el,'.gd-s'),()=>ssP,{label:'Pérdida por iteración'});
+  const near=w=>{for(const m of C().mins)if(Math.abs(w-m)<.01&&Math.abs(1-eta()*C().h(m))<1)return m;return null};
+  const n=()=>path.length-1;
+  const cycle=()=>{const k=n();return k>=4&&Math.abs(path[k]-path[k-2])<1e-6&&Math.abs(path[k]-path[k-1])>1e-3};
+@@ -202,11 +235,15 @@
+    for(let i=s0;i<path.length-1;i++){const w=path[i];if(isFinite(w))o+=`<circle cx="${X(cl(w))}" cy="${Y(c.f(w))}" r="3.5" class="pdot"/>`}
+    o+=`<circle cx="${X(cl(w0))}" cy="${Y(c.f(w0))}" r="6" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+    const w=path[n()];if(isFinite(w))o+=`<circle cx="${X(cl(w))}" cy="${Y(c.f(w))}" r="9" class="ball"/>`;
+-   sm.innerHTML=o;sm.setAttribute('aria-label',`${c.name}. Punto de partida w₀ = ${W(w0)}; la bola está en w = ${isFinite(w)?W(w):'fuera'} tras ${n()} iteraciones.`);
++   smP=path.slice(s0).map((w,k)=>({w,i:s0+k})).filter(p=>isFinite(p.w)).map(p=>({x:X(cl(p.w)),y:Y(c.f(p.w)),t:`<b>Iteración ${p.i}</b><br>w = ${W(p.w)} · L(w) = ${Lf(c.f(p.w))}`}));
++   sm.innerHTML=o;tM.refresh();sm.setAttribute('aria-label',`${c.name}. Punto de partida w₀ = ${W(w0)}; la bola está en w = ${isFinite(w)?W(w):'fuera'} tras ${n()} iteraciones.`);
+    sm.onclick=e=>{const r=sm.getBoundingClientRect(),x=e.clientX-r.left;let w=c.lo+(x-ml)/(Wd-ml-mr)*(c.hi-c.lo);if(w<c.lo||w>c.hi)return;w=Math.round(w*10)/10;w0=w;q(el,'input[data-k=w]').value=w;restart();draw();say(verdict())}}
+-  {const Wd=ss.clientWidth,Hd=ss.clientHeight,m=10,N=Math.max(10,n()),L=path.map(w=>isFinite(w)?Math.min(c.f(w),c.ym):c.ym),X=i=>m+i/N*(Wd-2*m),Y=v=>Hd-m-v/c.ym*(Hd-2*m);
+-   let o=`<line x1="${m}" x2="${Wd-m}" y1="${Hd-m}" y2="${Hd-m}" class="ax"/>`;o+=`<polyline points="${L.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" class="cv2"/>`+(L.length<=120?L.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="2.6" class="pdot"/>`).join(''):[0,L.length-1].map(i=>`<circle cx="${X(i)}" cy="${Y(L[i])}" r="2.6" class="pdot"/>`).join(''));
+-   o+=`<text x="${Wd-m}" y="${m+8}" class="t s" text-anchor="end">${n()} it.</text>`;ss.innerHTML=o;
++  {/* v6: eje y con mínimo y máximo rotulados, eje x con las iteraciones y el último valor al final */
++   const Wd=ss.clientWidth,Hd=ss.clientHeight,ml=40,mr=14,mt=12,mb=24,m=10,N=Math.max(10,n()),L=path.map(w=>isFinite(w)?Math.min(c.f(w),c.ym):c.ym),X=i=>ml+i/N*(Wd-ml-mr),Y=v=>Hd-mb-v/c.ym*(Hd-mt-mb);
++   let o=`<line x1="${ml}" x2="${Wd-mr}" y1="${Hd-mb}" y2="${Hd-mb}" class="ax"/><line x1="${ml}" x2="${ml}" y1="${mt}" y2="${Hd-mb}" class="ax"/><text x="${ml-5}" y="${Y(0)+4}" class="mini-ax" text-anchor="end">0</text><text x="${ml-5}" y="${Y(c.ym)+4}" class="mini-ax" text-anchor="end">${num(c.ym)}</text><text x="${ml}" y="${Hd-6}" class="mini-ax">0</text><text x="${Wd-mr}" y="${Hd-6}" class="mini-ax" text-anchor="end">${N} it.</text>`;
++   if(n()>0){const lv=L[L.length-1];o+=`<text x="${Math.min(X(L.length-1)+4,Wd-mr)}" y="${Math.max(mt+10,Y(lv)-8)}" class="mini-last" text-anchor="${X(L.length-1)>Wd-70?'end':'start'}">${Lf(lv)}</text>`}
++   ssP=L.map((v,i)=>({x:X(i),y:Y(v),t:`<b>Iteración ${i}</b><br>L(w) = ${isFinite(path[i])?Lf(c.f(path[i])):'fuera'}`}));if(L.length>200){const st=Math.ceil(L.length/200);ssP=ssP.filter((_,i)=>i%st===0||i===L.length-1)}o+=`<polyline points="${L.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" class="cv2"/>`+(L.length<=120?L.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="2.6" class="pdot"/>`).join(''):[0,L.length-1].map(i=>`<circle cx="${X(i)}" cy="${Y(L[i])}" r="2.6" class="pdot"/>`).join(''));
++   ss.innerHTML=o;tS.refresh();
+    const lw=path[n()];ss.setAttribute('aria-label',`Pérdida por iteración: empezó en ${Lf(c.f(w0))} y, tras ${n()} iteraciones, ${dead?'se ha disparado':'vale '+Lf(c.f(lw))}.`)}
+   setR(el,'e',num(eta()),'η = '+num(eta()));setR(el,'w',num(w0,1),'w₀ = '+num(w0,1));
+   q(el,'.lab-o').textContent=verdict();
+@@ -228,8 +265,7 @@
+ LABS.overfit=el=>{
+  const LAM=[0,1e-4,1e-3,1e-2,1e-1,1],SEED=61;let seed=SEED,deg=3,li=0,tr=[],va=[],te=[],errs=[],tested=null;const say=sayer(el);
+  el.innerHTML=head(el,'Sobreajuste: el grado del polinomio','Datos generados con una curva seno más ruido: 14 puntos para entrenar, 14 para validar y 60 de test guardados aparte. El grado se elige con la validación; el test se evalúa una sola vez, al final.')+`<div class="lab-c">${rng('d','Grado del polinomio',0,12,1,deg)}${rng('l','Regularización λ',0,5,1,li)}<div class="lbtns"><button type="button" class="lb ghost" data-a="new">Nuevos datos</button><button type="button" class="lb" data-a="test">Evaluar en test (una sola vez)</button></div></div>
+- <div class="of-g"><div><p class="mini-t">Datos y polinomio ajustado</p><div class="fbox of-m"><svg role="img" aria-label="Ajuste del polinomio"></svg></div></div><div><p class="mini-t">Error (RMSE) de entrenamiento y de validación según el grado</p><div class="fbox of-e"><svg role="img" aria-label="Error de entrenamiento y de validación por grado"></svg></div></div></div>
+- <div class="legend"><span><i class="k-tr"></i>Entrenamiento (14)</span><span><i class="k-te"></i>Validación (14)</span><span><span class="k-tru"></span>Función real (seno)</span><span><i class="k-fit"></i>Polinomio ajustado</span><span><span class="k-ltd"></span>Error de entrenamiento</span><span><span class="k-lvd"></span>Error de validación</span></div>
++ <div class="of-g"><div><p class="mini-t">Datos y polinomio ajustado</p><div class="fbox of-m"><svg role="img" aria-label="Ajuste del polinomio"></svg></div><div class="legend of-k" aria-hidden="true"><span><i class="k-tr"></i>Entrenamiento (14)</span><span><i class="k-te"></i>Validación (14)</span><span><span class="k-tru"></span>Función real (seno)</span><span><span class="k-fitl"></span>Polinomio ajustado</span></div></div><div><p class="mini-t">Error (RMSE) de entrenamiento y de validación según el grado</p><div class="fbox of-e"><svg role="img" aria-label="Error de entrenamiento y de validación por grado"></svg></div><div class="legend of-k" aria-hidden="true"><span><span class="k-ltd"></span>Entrenamiento</span><span><span class="k-lvd"></span>Validación</span></div></div></div>
+  <p class="lab-o"></p><div class="of-t" aria-live="polite"></div>
+  <p class="lab-note">Con solo 14 puntos de validación, la elección es ruidosa: pulsa «Nuevos datos» y verás que el mejor grado cambia de una muestra a otra. Con pocos datos, la validación cruzada da una elección más estable.</p>
+  <details class="lab-alt"><summary>Ver los errores en una tabla</summary><div class="of-tb"></div></details>`;
+@@ -244,18 +280,20 @@
+  const lamTxt=()=>LAM[li]?num(LAM[li],4):'0';
+  /* veredicto solo con entrenamiento y validación */
+  const verdict=()=>{const [a,b]=errs[deg],best=Math.min(...errs.map(e=>e[1])),bd=errs.findIndex(e=>e[1]===best),abd=errs[bd][0];
+-  if(a>.42&&b>.42)return `Subajuste: el modelo es demasiado simple${LAM[li]>=.1?' o está demasiado regularizado':''} y falla incluso con los datos de entrenamiento (error ${num(a)}; el ruido de los datos es de 0,28).`;
+-  if(b<=best*1.1)return deg===bd?`Zona buena: este es el grado con menos error de validación (${num(b)}).`:`Zona buena: el error de validación (${num(b)}) está a menos de un 10${NB}% del mínimo, que se alcanza con grado ${bd} (${num(best)}).`;
+-  if(deg<bd)return `Todavía no es lo mejor: con grado ${bd} el error de validación es más bajo (${num(best)} frente a ${num(b)}).`;
+-  if(b>best*1.25&&b-a>.1)return `Sobreajuste: ${a<abd?`el error de entrenamiento es más bajo que con grado ${bd} (${num(a)} frente a ${num(abd)}), pero el de validación es mucho más alto (${num(b)} frente a ${num(best)})`:`el error de validación es mucho más alto que con grado ${bd} (${num(b)} frente a ${num(best)}) y muy superior al de entrenamiento`}. El polinomio memoriza el ruido y falla con datos que no ha visto.`;
+-  return `Algo peor que con grado ${bd} (${num(b)} frente a ${num(best)}): la diferencia es pequeña y, con 14 puntos de validación, puede ser ruido.`};
++  if(a>.42&&b>.42)return `Subajuste: el modelo es demasiado simple${LAM[li]>=.1?' o está demasiado regularizado':''} y falla incluso con los datos de entrenamiento (error ${num(a,2,true)}; el ruido de los datos es de 0,28).`;
++  if(b<=best*1.1)return deg===bd?`Zona buena: este es el grado con menos error de validación (${num(b,2,true)}).`:`Zona buena: el error de validación (${num(b,2,true)}) está a menos de un 10${NB}% del mínimo, que se alcanza con grado ${bd} (${num(best,2,true)}).`;
++  if(deg<bd)return `Todavía no es lo mejor: con grado ${bd} el error de validación es más bajo (${num(best,2,true)} frente a ${num(b,2,true)}).`;
++  if(b>best*1.25&&b-a>.1)return `Sobreajuste: ${a<abd?`el error de entrenamiento es más bajo que con grado ${bd} (${num(a,2,true)} frente a ${num(abd,2,true)}), pero el de validación es mucho más alto (${num(b,2,true)} frente a ${num(best,2,true)})`:`el error de validación es mucho más alto que con grado ${bd} (${num(b,2,true)} frente a ${num(best,2,true)}) y muy superior al de entrenamiento`}. El polinomio memoriza el ruido y falla con datos que no ha visto.`;
++  return `Algo peor que con grado ${bd} (${num(b,2,true)} frente a ${num(best,2,true)}): la diferencia es pequeña y, con 14 puntos de validación, puede ser ruido.`};
+  const sm=q(el,'.of-m svg'),se=q(el,'.of-e svg');
++ let seP=[];const tE=tip(q(el,'.of-e'),()=>seP,{label:'Error de entrenamiento y de validación por grado'});
+  const testBox=()=>{const box=q(el,'.of-t'),btn=q(el,'[data-a=test]');btn.disabled=!!tested;btn.textContent=tested?'Test ya evaluado':'Evaluar en test (una sola vez)';
+   if(!tested){setHTML(box,'');return}
+   const changed=tested.deg!==deg||tested.li!==li;
+-  setHTML(box,`<p class="lab-ok"><b>Evaluación final en test:</b> RMSE = ${num(tested.te)} con grado ${tested.deg} y λ = ${tested.lt}, en 60 puntos que no se han usado ni para entrenar ni para elegir. Se mira una sola vez, con el modelo ya elegido por la validación: si después cambias el grado o λ por lo que ves aquí, el test pasa a ser otra validación y deja de medir de forma honesta cómo funcionará el modelo con datos nuevos.</p>${changed?`<p class="lab-warn">Has cambiado el modelo después de mirar el test: esa cifra ya no vale como estimación honesta para el modelo actual. Para volver a evaluar necesitas datos de test nuevos: pulsa «Nuevos datos».</p>`:''}`)};
++  setHTML(box,`<p class="lab-ok"><b>Evaluación final en test:</b> RMSE = ${num(tested.te,2,true)} con grado ${tested.deg} y λ = ${tested.lt}, en 60 puntos que no se han usado ni para entrenar ni para elegir. Se mira una sola vez, con el modelo ya elegido por la validación: si después cambias el grado o λ por lo que ves aquí, el test pasa a ser otra validación y deja de medir de forma honesta cómo funcionará el modelo con datos nuevos.</p>${changed?`<p class="lab-warn">Has cambiado el modelo después de mirar el test: esa cifra ya no vale como estimación honesta para el modelo actual. Para volver a evaluar necesitas datos de test nuevos: pulsa «Nuevos datos».</p>`:''}`)};
+  const draw=()=>{const w=fit(deg,LAM[li]);
+-  {const Wd=sm.clientWidth,Hd=sm.clientHeight,m=14,X=x=>m+x*(Wd-2*m),Y=y=>Hd/2-y/2.4*(Hd/2-m);let o=`<line x1="${m}" x2="${Wd-m}" y1="${Y(0)}" y2="${Y(0)}" class="gl"/>`;
++  {/* v6: ejes con marcas (x de 0 a 1, y de −2 a 2) */const Wd=sm.clientWidth,Hd=sm.clientHeight,ml=30,mr=10,mt=10,mb=24,X=x=>ml+x*(Wd-ml-mr),Y=y=>mt+(2.4-y)/4.8*(Hd-mt-mb);let o=`<line x1="${ml}" x2="${Wd-mr}" y1="${Y(0)}" y2="${Y(0)}" class="gl"/><line x1="${ml}" x2="${Wd-mr}" y1="${Hd-mb}" y2="${Hd-mb}" class="ax"/><line x1="${ml}" x2="${ml}" y1="${mt}" y2="${Hd-mb}" class="ax"/>`;
++   [-2,-1,0,1,2].forEach(v=>o+=`<text x="${ml-6}" y="${Y(v)+4}" class="t s" text-anchor="end">${num(v)}</text>`);[0,.5,1].forEach(v=>o+=`<text x="${X(v)}" y="${Hd-6}" class="t s" text-anchor="${v===0?'start':v===1?'end':'middle'}">x = ${num(v,1)}</text>`);
+    let d='';for(let x=0;x<=1.0001;x+=.01)d+=(d?'L':'M')+X(x).toFixed(1)+' '+Y(Math.sin(2*Math.PI*x)).toFixed(1);o+=`<path d="${d}" class="truth"/>`;
+    va.forEach(([x,y])=>o+=`<circle cx="${X(x)}" cy="${Y(y)}" r="4" class="pte"/>`);tr.forEach(([x,y])=>o+=`<circle cx="${X(x)}" cy="${Y(y)}" r="4.6" class="ptr"/>`);
+    d='';let pen=false;for(let x=0;x<=1.0001;x+=.004){const y=pred(w,x);if(Math.abs(y)>2.4){pen=false;continue}d+=(pen?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);pen=true}o+=`<path d="${d}" class="fit"/>`;sm.innerHTML=o;
+@@ -263,12 +301,15 @@
+    sm.setAttribute('aria-label',`Datos y polinomio de grado ${deg}: la curva ajustada tiene ${osc} ${osc===1?'giro':'giros'} entre 0 y 1; la función real, un seno, tiene 2.`)}
+   {const Wd=se.clientWidth,Hd=se.clientHeight,ml=34,mr=10,mt=12,mb=26,cap=1.2,X=d=>ml+d/12*(Wd-ml-mr),Y=v=>Hd-mb-Math.min(v,cap)/cap*(Hd-mt-mb);let o=`<line x1="${ml}" x2="${Wd-mr}" y1="${Hd-mb}" y2="${Hd-mb}" class="ax"/><line x1="${ml}" x2="${ml}" y1="${mt}" y2="${Hd-mb}" class="ax"/>`;
+    for(let d=0;d<=12;d+=Wd<380?4:2)o+=`<text x="${X(d)}" y="${Hd-8}" class="t s" text-anchor="middle">${d}</text>`;
+-   [0,.5,1].forEach(v=>o+=`<text x="${ml-6}" y="${Y(v)+4}" class="t s" text-anchor="end">${num(v,1)}</text>`);o+=`<text x="${ml+4}" y="${mt+2}" class="t s">RMSE</text>`;
+-   o+=`<line x1="${X(deg)}" x2="${X(deg)}" y1="${mt}" y2="${Hd-mb}" class="cur"/>`;
+-   [[0,'ltr'],[1,'lte']].forEach(([k,c])=>{o+=`<polyline points="${errs.map((e,d)=>X(d)+','+Y(e[k])).join(' ')}" class="${c}"/>`+errs.map((e,d)=>k?`<rect x="${X(d)-(d===deg?4.5:3)}" y="${Y(e[k])-(d===deg?4.5:3)}" width="${d===deg?9:6}" height="${d===deg?9:6}" class="${c}d"/>`:`<circle cx="${X(d)}" cy="${Y(e[k])}" r="${d===deg?5:3}" class="${c}d"/>`).join('')});se.innerHTML=o;
+-   const best=Math.min(...errs.map(e=>e[1])),bd=errs.findIndex(e=>e[1]===best);se.setAttribute('aria-label',`Error por grado con λ = ${lamTxt()}: el de entrenamiento baja de ${num(errs[0][0])} (grado 0) a ${num(errs[12][0])} (grado 12); el de validación es mínimo con grado ${bd} (${num(best)}) y vale ${num(errs[12][1])} con grado 12.`)}
++   [0,.5,1].forEach(v=>o+=`<text x="${ml-6}" y="${Y(v)+4}" class="t s" text-anchor="end">${num(v,1,true)}</text>`);o+=`<text x="${ml+4}" y="${mt+2}" class="t s">RMSE</text>`;
++   o+=`<line x1="${X(deg)}" x2="${X(deg)}" y1="${mt+14}" y2="${Hd-mb}" class="cur"/><text x="${X(deg)}" y="${mt+8}" class="of-lb cu" text-anchor="${deg<3?'start':deg>9?'end':'middle'}">grado elegido: ${deg}</text>`;
++   [[0,'ltr'],[1,'lte']].forEach(([k,c])=>{o+=`<polyline points="${errs.map((e,d)=>X(d)+','+Y(e[k])).join(' ')}" class="${c}"/>`+errs.map((e,d)=>k?`<rect x="${X(d)-(d===deg?4.5:3)}" y="${Y(e[k])-(d===deg?4.5:3)}" width="${d===deg?9:6}" height="${d===deg?9:6}" class="${c}d"/>`:`<circle cx="${X(d)}" cy="${Y(e[k])}" r="${d===deg?5:3}" class="${c}d"/>`).join('')});
++   /* v6: rótulo directo al final de cada curva */const e12=errs[12],yt=Y(e12[0]),yv=Y(e12[1]),sep=Math.abs(yt-yv)<16?(yt>yv?8:-8):0;o+=`<text x="${X(12)-6}" y="${yt+16+Math.max(0,sep)}" class="of-lb tr" text-anchor="end">entrenamiento</text><text x="${X(12)-6}" y="${yv-10+Math.min(0,sep)}" class="of-lb va" text-anchor="end">validación</text>`;
++   seP=errs.map((e,d)=>({x:X(d),y:Y(Math.min(e[1],e[0])),t:`<b>Grado ${d}</b><br>Entrenamiento: ${num(e[0],2,true)} · Validación: ${num(e[1],2,true)}`}));
++   se.innerHTML=o;tE.refresh();
++   const best=Math.min(...errs.map(e=>e[1])),bd=errs.findIndex(e=>e[1]===best);se.setAttribute('aria-label',`Error por grado con λ = ${lamTxt()}: el de entrenamiento baja de ${num(errs[0][0],2,true)} (grado 0) a ${num(errs[12][0],2,true)} (grado 12); el de validación es mínimo con grado ${bd} (${num(best,2,true)}) y vale ${num(errs[12][1],2,true)} con grado 12.`)}
+   setR(el,'d',String(deg),'grado '+deg);setR(el,'l',lamTxt(),'λ = '+lamTxt());
+-  const [a,b]=errs[deg];q(el,'.lab-o').textContent=`Grado ${deg}, λ = ${lamTxt()}: error de entrenamiento ${num(a)}, error de validación ${num(b)}. ${verdict()}`;
++  const [a,b]=errs[deg];q(el,'.lab-o').textContent=`Grado ${deg}, λ = ${lamTxt()}: error de entrenamiento ${num(a,2,true)}, error de validación ${num(b,2,true)}. ${verdict()}`;
+   testBox();if(q(el,'details.lab-alt').open)tbl()};
+  const tbl=()=>{q(el,'.of-tb').innerHTML=`<table class="lab-tbl"><caption>RMSE con λ = ${lamTxt()}</caption><thead><tr><th scope="col">Grado</th><th scope="col">Entrenamiento</th><th scope="col">Validación</th></tr></thead><tbody>${errs.map((e,d)=>`<tr${d===deg?' aria-current="true" style="font-weight:700"':''}><td>${d}</td><td>${num(e[0],3,true)}</td><td>${num(e[1],3,true)}</td></tr>`).join('')}</tbody></table>`};
+  q(el,'details.lab-alt').addEventListener('toggle',tbl);
+@@ -288,9 +329,12 @@
+  <p class="mini-t" aria-hidden="true">Arquitectura</p>${radios('ly','Arquitectura',[['1','1 capa oculta'],['2','2 capas ocultas']],'1')}${rng('n','Neuronas por capa',1,16,1,neu)}${rng('lr','Tasa de aprendizaje',0,6,1,lri)}
+  <div class="lbtns"><button type="button" class="lb" data-a="run">Entrenar</button><button type="button" class="lb ghost" data-a="reset">Reiniciar</button><button type="button" class="lb ghost" data-a="test" disabled>Evaluar en test (una sola vez)</button></div>
+  <dl class="pg-st"><div><dt>Época</dt><dd data-s="e">0</dd></div><div><dt>Pérdida (entrenamiento)</dt><dd data-s="l">–</dd></div><div><dt>Exactitud (entrenamiento)</dt><dd data-s="a">–</dd></div><div><dt>Exactitud (validación)</dt><dd data-s="v">–</dd></div></dl>
+- <p class="mini-t">Pérdida durante el entrenamiento</p><div class="fbox pg-h"><svg role="img" aria-label="Curva de pérdida"></svg></div></div></div>
++ <p class="mini-t">Pérdida de entrenamiento por época</p><div class="fbox pg-h"><svg role="img" aria-label="Curva de pérdida"></svg></div><details class="lab-alt pg-alt"><summary>Ver la pérdida en una tabla</summary><div class="pg-tb"></div></details></div></div>
+  <p class="lab-o pg-d"></p><div class="pg-t" aria-live="polite"></div><p class="lab-note">«Reiniciar» saca una muestra nueva de puntos y empieza con pesos nuevos. El entrenamiento se pausa solo cuando el laboratorio no está a la vista.</p>`;
+  const cv=q(el,'canvas'),ctx=cv.getContext('2d'),sh=q(el,'.pg-h svg');
++ let pgP=[],lastTbl=0;const now0=()=>performance.now();const tL=tip(q(el,'.pg-h'),()=>pgP,{label:'Pérdida de entrenamiento por época'});
++ const pgTbl=()=>{const st=Math.max(1,Math.ceil(hist.length/20)),rows=hist.filter((_,i)=>i%st===0||i===hist.length-1);q(el,'.pg-tb').innerHTML=rows.length?`<table class="lab-tbl"><caption>Pérdida de entrenamiento${st>1?` (una de cada ${st} épocas registradas)`:''}</caption><thead><tr><th scope="col">Época</th><th scope="col">Pérdida</th></tr></thead><tbody>${rows.map(([e,l])=>`<tr><td>${e}</td><td>${num(l,3,true)}</td></tr>`).join('')}</tbody></table>`:'<p class="lab-note">Aún no hay épocas: pulsa «Entrenar».</p>'};
++ q(el,'.pg-alt').addEventListener('toggle',pgTbl);
+  /* split: 60 % entrenamiento, 20 % validación, 20 % test */
+  const gen=()=>{const r=rand(dseed),P=[];
+   if(ds==='circle')for(let i=0;i<300;i++){const x=r()*2-1,y=r()*2-1,d=Math.hypot(x,y);if(Math.abs(d-.55)<.06)continue;P.push([x,y,d<.55?1:0])}
+@@ -308,23 +352,28 @@
+  const describe=()=>{const Z=Array(9).fill(0).map(()=>[0,0]);const N=30;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=(i+.5)/N*2-1,y=1-(j+.5)/N*2,p=fwd(x,y).at(-1)[0],z=Math.floor(j/N*3)*3+Math.floor(i/N*3);Z[z][p>.5?1:0]++}
+   const B=ZN.filter((_,k)=>Z[k][1]>Z[k][0]),A=ZN.filter((_,k)=>Z[k][1]<=Z[k][0]);const list=a=>a.length===9?'todo el plano':a.length?a.join(', '):'ninguna zona';
+   return `Lo que dibuja la red (en cada zona del plano, la clase que predice en la mayor parte): clase B (círculos) ${list(B)}; clase A (cuadrados) ${list(A)}.`};
+- let colA,colB,ink,bgc,cfr=0;const colors=(force)=>{if(!force&&colA&&++cfr%60)return;colA=colorOf(el,'--blue','#0066FF');colB=colorOf(el,'--pgB-x','light-dark(#007f99,#00D9FF)');ink=colorOf(el,'--ink','#0B1320');bgc=colorOf(el,'--bg','#ffffff');el.style.setProperty('--pgA-c',colA);el.style.setProperty('--pgB-c',colB);qa(el,'.pgA').forEach(s=>s.setAttribute('fill',colA));qa(el,'.pgB').forEach(s=>s.setAttribute('fill',colB));qa(el,'.pgAs').forEach(s=>s.setAttribute('stroke',colA));qa(el,'.pgBs').forEach(s=>s.setAttribute('stroke',colB))};
++ let colA,colB,ink,bgc,cfr=0;const colors=(force)=>{if(!force&&colA&&++cfr%60)return;colA=colorOf(el,'--blue','#0066FF');colB=colorOf(el,'--cyan2','#0091b3');ink=colorOf(el,'--ink','#0B1320');bgc=colorOf(el,'--bg','#ffffff');el.style.setProperty('--pgA-c',colA);el.style.setProperty('--pgB-c',colB);qa(el,'.pgA').forEach(s=>s.setAttribute('fill',colA));qa(el,'.pgB').forEach(s=>s.setAttribute('fill',colB));qa(el,'.pgAs').forEach(s=>s.setAttribute('stroke',colA));qa(el,'.pgBs').forEach(s=>s.setAttribute('stroke',colB))};
+  const rgbArr=c=>(c.match(/[\d.]+/g)||[255,255,255]).slice(0,3).map(Number);
+- let lastDesc=0;
++ let lastDesc=0,frm=0;
+  const draw=(full)=>{colors(full);const host=q(el,'.pg-cv'),S=Math.max(200,Math.min(host.clientWidth,400)),dpr=window.devicePixelRatio||1;if(cv.width!==Math.round(S*dpr)){cv.width=Math.round(S*dpr);cv.height=Math.round(S*dpr)}
+-  ctx.setTransform(cv.width/S,0,0,cv.width/S,0,0);const cA=rgbArr(colA),cB=rgbArr(colB),bg=rgbArr(bgc),N=40,c=S/N;
++  ctx.setTransform(cv.width/S,0,0,cv.width/S,0,0);const cA=rgbArr(colA),cB=rgbArr(colB),bg=rgbArr(bgc),N=S<300?30:40,c=S/N;
+   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=(i+.5)/N*2-1,y=1-(j+.5)/N*2,p=fwd(x,y).at(-1)[0],k=.08+.24*Math.abs(p-.5)*2,col=(p>.5?cB:cA).map((v,z)=>Math.round(bg[z]+(v-bg[z])*k));ctx.fillStyle=`rgb(${col})`;ctx.fillRect(i*c,j*c,c+1,c+1)}
+   for(const [x,y,t,sp] of data){if(sp===2&&!tested)continue;const px=(x+1)/2*S,py=(1-y)/2*S,col=t?colB:colA;ctx.beginPath();if(t)ctx.arc(px,py,sp?4.3:4.2,0,7);else ctx.rect(px-3.9,py-3.9,7.8,7.8);
+    if(sp){ctx.fillStyle=bgc;ctx.fill();ctx.lineWidth=2.4;ctx.strokeStyle=col;ctx.stroke()}else{ctx.fillStyle=col;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=ink;ctx.stroke()}}
+   const st=stats();if(epoch&&(!hist.length||hist.at(-1)[0]!==epoch))hist.push([epoch,st.loss]);if(hist.length>300)hist.shift();
+   q(el,'[data-s=e]').textContent=epoch;q(el,'[data-s=l]').textContent=epoch?num(st.loss,3):'–';q(el,'[data-s=a]').textContent=epoch?pct(st.acc):'–';q(el,'[data-s=v]').textContent=epoch?pct(st.val):'–';
+-  const Wd=sh.clientWidth,Hd=sh.clientHeight,mx=Math.max(.7,...hist.map(h=>h[1]));sh.innerHTML=hist.length>1?`<polyline class="cv2" points="${hist.map((v,i)=>(4+i/(hist.length-1)*(Wd-8))+','+(Hd-4-v[1]/mx*(Hd-8))).join(' ')}"/>`:`<text x="8" y="${Hd/2+4}" class="t s">Pulsa «Entrenar»</text>`;
++  /* v6: minicurva con eje (0 y máximo), primera y última época y el último valor rotulado; tooltip por época */
++  const Wd=sh.clientWidth,Hd=sh.clientHeight,ml=34,mr=8,mt=8,mb=16,mx=Math.max(.7,...hist.map(h=>h[1])),HX=i=>ml+i/Math.max(1,hist.length-1)*(Wd-ml-mr),HY=v=>Hd-mb-v/mx*(Hd-mt-mb);
++  if(hist.length>1){const lv=hist.at(-1);sh.innerHTML=`<line x1="${ml}" x2="${ml}" y1="${mt}" y2="${Hd-mb}" class="ax"/><line x1="${ml}" x2="${Wd-mr}" y1="${Hd-mb}" y2="${Hd-mb}" class="ax"/><text x="${ml-4}" y="${HY(mx)+4}" class="mini-ax" text-anchor="end">${num(mx,1,true)}</text><text x="${ml-4}" y="${HY(0)+3}" class="mini-ax" text-anchor="end">0</text><text x="${ml}" y="${Hd-3}" class="mini-ax">época ${hist[0][0]}</text><text x="${Wd-mr}" y="${Hd-3}" class="mini-ax" text-anchor="end">${lv[0]}</text><polyline class="cv2" points="${hist.map((v,i)=>HX(i).toFixed(1)+','+HY(v[1]).toFixed(1)).join(' ')}"/><text x="${Wd-mr-2}" y="${Math.max(mt+9,HY(lv[1])-5)}" class="mini-last" text-anchor="end">${num(lv[1],3,true)}</text>`;
++   const st=Math.max(1,Math.ceil(hist.length/120));pgP=hist.map((v,i)=>({x:HX(i),y:HY(v[1]),t:`<b>Época ${v[0]}</b><br>Pérdida: ${num(v[1],3,true)}`})).filter((_,i)=>i%st===0||i===hist.length-1);tL.refresh()}
++  else{pgP=[];sh.innerHTML=`<text x="8" y="${Hd/2+4}" class="t s">Pulsa «Entrenar»</text>`}
++  const det=q(el,'.pg-alt');if(det&&det.open&&(!run||now0()-lastTbl>1000)){lastTbl=now0();pgTbl()}
+   sh.setAttribute('aria-label',hist.length>1?`Pérdida de entrenamiento: de ${num(hist[0][1],3)} a ${num(hist.at(-1)[1],3)} en ${epoch} épocas.`:'Aún no hay curva de pérdida.');
+   const now=performance.now();if(full||!run||now-lastDesc>1500){lastDesc=now;const d=describe();q(el,'.pg-d').textContent=(epoch?`Época ${epoch}: exactitud ${pct(st.acc)} en entrenamiento y ${pct(st.val)} en validación. `:'Red sin entrenar. ')+d+(stopMsg?' '+stopMsg:'');cv.setAttribute('aria-label','Regiones de decisión de la red. '+d)}
+   const tb=q(el,'[data-a=test]');tb.disabled=!epoch||!!tested;tb.textContent=tested?'Test ya evaluado':'Evaluar en test (una sola vez)';
+   const box=q(el,'.pg-t');if(tested){const changed=tested.epoch!==epoch||tested.cfg!==cfg();setHTML(box,`<p class="lab-ok"><b>Exactitud en test: ${pct(tested.acc)}</b> (${tested.n} puntos que la red no ha usado ni para entrenar ni para elegir la configuración; ahora se ven en el dibujo). Se mira una sola vez, al final: si sigues ajustando la red mirando este número, deja de ser una medida honesta.</p>${changed?'<p class="lab-warn">Has seguido entrenando o has cambiado la red después de mirar el test: esa cifra ya no vale para el modelo actual. Pulsa «Reiniciar» para trabajar con datos nuevos.</p>':''}`)}else setHTML(box,'')};
+  const cfg=()=>[ds,layers,neu,lri].join('|');
+- const loop=()=>{raf=0;if(!el.isConnected){run=false;return}if(!run)return;if(!vis||document.hidden)return;stopMsg='';trainEpoch();trainEpoch();if(epoch>=MAXE){setRun(false,`Entrenamiento detenido en la época ${MAXE}: a partir de aquí apenas cambia. Pulsa «Entrenar» si quieres seguir.`);return}draw();raf=requestAnimationFrame(loop)};
++ const loop=()=>{raf=0;if(!el.isConnected){run=false;return}if(!run)return;if(!vis||document.hidden)return;stopMsg='';/* v6: hasta 2 épocas por fotograma, pero sin pasar de 8 ms (en móvil lento, 1), y redibuja uno de cada dos fotogramas: fluido también en móvil */const t0=performance.now();let ne=0;do{trainEpoch();ne++}while(ne<2&&performance.now()-t0<8&&epoch<MAXE);if(epoch>=MAXE){setRun(false,`Entrenamiento detenido en la época ${MAXE}: a partir de aquí apenas cambia. Pulsa «Entrenar» si quieres seguir.`);return}if((++frm&1)===0)draw();raf=requestAnimationFrame(loop)};
+  const setRun=(v,msg)=>{run=v;stopMsg=msg||'';if(v&&epoch>=MAXE)stopMsg='';q(el,'[data-a=run]').textContent=v?'Pausar':'Entrenar';if(v&&!raf)raf=requestAnimationFrame(loop);if(!v){draw(true);say(q(el,'.pg-d').textContent,300)}};
+  const io=new IntersectionObserver(es=>{for(const e of es){vis=e.isIntersecting;if(vis&&run&&!raf)raf=requestAnimationFrame(loop)}},{threshold:.05});io.observe(el);
+  const onVis=()=>{if(!el.isConnected){document.removeEventListener('visibilitychange',onVis);io.disconnect();return}if(!document.hidden&&run&&!raf)raf=requestAnimationFrame(loop)};document.addEventListener('visibilitychange',onVis);
+@@ -354,19 +403,21 @@
+  const row=i=>{const w=S[s],sc=w.map((_,j)=>causal&&j>i?-Infinity:score(i,j)),m=Math.max(...sc),e=sc.map(v=>v===-Infinity?0:Math.exp(v-m)),t=e.reduce((a,b)=>a+b);return e.map(v=>v/t)};
+  const M=()=>S[s].map((_,i)=>row(i));
+  const P=v=>Math.round(v*100);
++ /* v6: porcentajes enteros por fila con mayor resto: cada fila suma 100, y fichas, editor y matriz dicen lo mismo */
++ const RP=r=>LR(r.map(v=>v*100));
+  const buildTokens=()=>{q(el,'.at-t').innerHTML=S[s].map((x,j)=>`<button type="button" class="tok" data-j="${j}" aria-pressed="${j===sel}"><span>${x}</span><small></small></button>`).join('')};
+- const buildEditor=()=>{const w=S[s];q(el,'.at-ed').innerHTML=w.map((x,j)=>{const msk=causal&&j>sel;const id=nid('s');return msk?`<div class="at-c msk"><span>${x}</span><span aria-hidden="true">−∞</span><small data-pw="${j}"></small></div>`:`<label class="at-c" for="${id}"><span>${x}${j===sel?' (ella misma)':''}</span><input id="${id}" type="number" step="0.1" min="-10" max="10" value="${+score(sel,j).toFixed(2)}" data-sj="${j}" aria-label="Puntuación de «${w[sel]}» con «${x}» (posición ${j+1})"><small data-pw="${j}"></small></label>`}).join('')};
+- const update=()=>{const w=S[s],A=M(),r=A[sel];
+-  qa(el,'.at-t .tok').forEach((b,j)=>{b.setAttribute('aria-pressed',j===sel);b.classList.toggle('on',j===sel);b.style.setProperty('--w',Math.min(85,P(r[j]))+'%');q(b,'small').textContent=(j===sel?'pregunta · ':'')+(causal&&j>sel?'oculta':P(r[j])+NB+'%')});
+-  qa(el,'[data-pw]').forEach(sm=>{const j=+sm.dataset.pw;sm.textContent=causal&&j>sel?'Enmascarada: peso 0 %':`peso ${num(r[j]*100,1)}${NB}%`});
++ const buildEditor=()=>{const w=S[s];q(el,'.at-ed').innerHTML=w.map((x,j)=>{const msk=causal&&j>sel;const id=nid('s');return msk?`<div class="at-c msk"><span>${x}</span><span aria-hidden="true">−∞</span><small data-pw="${j}"></small></div>`:`<label class="at-c" for="${id}"><span>${x}${j===sel?' (ella misma)':''}</span><input id="${id}" type="text" inputmode="decimal" autocomplete="off" value="${num(score(sel,j),2)}" data-sj="${j}" aria-label="Puntuación de «${w[sel]}» con «${x}» (posición ${j+1})"><small data-pw="${j}"></small></label>`}).join('')};
++ const update=()=>{const w=S[s],A=M(),r=A[sel],RA=A.map(RP),rr=RA[sel];
++  qa(el,'.at-t .tok').forEach((b,j)=>{b.setAttribute('aria-pressed',j===sel);b.classList.toggle('on',j===sel);b.style.setProperty('--w',Math.min(85,rr[j])+'%');q(b,'small').textContent=(j===sel?'pregunta · ':'')+(causal&&j>sel?'oculta':rr[j]+NB+'%')});
++  qa(el,'[data-pw]').forEach(sm=>{const j=+sm.dataset.pw;sm.textContent=causal&&j>sel?'Enmascarada: peso 0 %':`peso ${rr[j]}${NB}%`});
+   const top=r.map((v,j)=>[w[j],v,j]).filter(x=>x[2]!==sel).sort((a,b)=>b[1]-a[1]).slice(0,3).filter(x=>x[1]>.005);
+-  const msg=top.length?`«${w[sel]}» reparte su atención sobre todo entre ${top.map(([x,v])=>`«${x}» (${P(v)}${NB}%)`).join(', ')}${r[sel]>.2?`, y se mira a sí misma (${P(r[sel])}${NB}%)`:''}.`:`«${w[sel]}» es la primera palabra: con máscara causal solo puede mirarse a sí misma.`;
++  const msg=top.length?`«${w[sel]}» reparte su atención sobre todo entre ${top.map(([x,v,j])=>`«${x}» (${rr[j]}${NB}%)`).join(', ')}${r[sel]>.2?`, y se mira a sí misma (${rr[sel]}${NB}%)`:''}.`:`«${w[sel]}» es la primera palabra: con máscara causal solo puede mirarse a sí misma.`;
+   q(el,'.lab-o').textContent=msg;
+-  q(el,'.at-mt').innerHTML=`<caption class="sr">Pesos de atención en porcentaje. Filas: palabra que pregunta. Columnas: palabra que responde.</caption><thead><tr><td></td>${w.map((x,j)=>`<th scope="col">${x}<span class="sr"> (${j+1})</span></th>`).join('')}</tr></thead><tbody>${A.map((rw,i)=>`<tr class="${i===sel?'on':''}" data-i="${i}"><th scope="row">${w[i]}<span class="sr"> (${i+1})</span></th>${rw.map((v,j)=>causal&&j>i?'<td class="msk"><span class="sr">enmascarada</span></td>':`<td style="--w:${P(v)}%" class="${v>=.93?'hi':''}">${P(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
++  q(el,'.at-mt').innerHTML=`<caption class="sr">Pesos de atención en porcentaje. Filas: palabra que pregunta. Columnas: palabra que responde.</caption><thead><tr><td></td>${w.map((x,j)=>`<th scope="col">${x}<span class="sr"> (${j+1})</span></th>`).join('')}</tr></thead><tbody>${A.map((rw,i)=>`<tr class="${i===sel?'on':''}" data-i="${i}"><th scope="row">${w[i]}<span class="sr"> (${i+1})</span></th>${rw.map((v,j)=>causal&&j>i?'<td class="msk"><span class="sr">enmascarada</span></td>':`<td style="--w:${RA[i][j]}%" class="${v>=.93?'hi':''}">${RA[i][j]}</td>`).join('')}</tr>`).join('')}</tbody>`;
+   return msg};
+  const full=()=>{if(sel>=S[s].length)sel=S[s].length-1;buildEditor();return update()};
+  onRadio(el,(k,v)=>{if(k==='s'){s=v;sel=S[v].length-1;buildTokens()}if(k==='h')h=v;say(full())});
+- el.addEventListener('input',e=>{const j=e.target.dataset.sj;if(j==null)return;const v=e.target.valueAsNumber;if(!isFinite(v))return;ov[key(sel,+j)]=Math.max(-10,Math.min(10,v));say(update(),900)});
++ el.addEventListener('input',e=>{const j=e.target.dataset.sj;if(j==null)return;const v=parseNum(e.target.value);if(!isFinite(v))return;ov[key(sel,+j)]=Math.max(-10,Math.min(10,v));say(update(),900)});
+  el.addEventListener('click',e=>{const t=e.target.closest('.tok');if(t){sel=+t.dataset.j;say(full(),150);return}
+   const c=e.target.closest('.at-mt tbody tr');if(c&&e.target.closest('td:not(.msk)')){sel=+c.dataset.i;say(full(),150);return}
+   const a=e.target.closest('[data-a]')?.dataset.a;if(a==='mask'){causal=!causal;e.target.closest('[data-a]').setAttribute('aria-pressed',causal);say((causal?'Máscara causal activada. ':'Máscara causal desactivada: cada palabra ve también las siguientes. ')+full())}
+@@ -378,7 +429,7 @@
+  /* Vectores ilustrativos de 24 dimensiones: una componente común (como en los embeddings reales, que son anisótropos),
+     una por tema, otras por subtema y un poco de ruido fijo. La similitud se calcula con los vectores completos. */
+  let sd=7;const rr=()=>(sd=sd*16807%2147483647)/2147483647;const V=o=>{const v=Array(24).fill(0);for(const k in o)v[k]=o[k];for(let i=18;i<24;i++)v[i]=(rr()-.5)*.5;return v};const Bc=.62;
+- const T={Cocina:['--rtc','#007f99','circ','var(--rtt)'],'Fútbol':['--ink','#0B1320','sq','var(--bg)'],'Machine learning':['--blue','#0066FF','tri','#fff'],Viajes:['--muted','#64748B','dia','var(--rtt)']};
++ const T={Cocina:['--rtc','#0091b3','circ','var(--rtt)'],'Fútbol':['--ink','#0B1320','sq','var(--bg)'],'Machine learning':['--blue','#0066FF','tri','#fff'],Viajes:['--muted','#64748B','dia','var(--rtt)']};
+  /* [título, tema, vector, posición en el mapa (x, y entre −1 y 1)] */
+  const D=[['Receta de tortilla de patatas con cebolla','Cocina',V({0:Bc,1:1,5:1.1}),[-.78,.55]],['Cómo hacer un buen sofrito para el arroz','Cocina',V({0:Bc,1:1,6:1}),[-.5,.78]],['Postres fáciles sin horno','Cocina',V({0:Bc,1:1,7:1.1,16:.3}),[-.42,.42]],
+   ['Crónica del partido de fútbol del domingo','Fútbol',V({0:Bc,2:1,8:1}),[.5,.78]],['El fuera de juego explicado con ejemplos','Fútbol',V({0:Bc,2:1,9:1,16:.3}),[.76,.5]],
+@@ -388,10 +439,11 @@
+  const cos=(a,b)=>{let s=0,na=0,nb=0;for(let i=0;i<a.length;i++){s+=a[i]*b[i];na+=a[i]**2;nb+=b[i]**2}return s/Math.sqrt(na*nb)};
+  const TH=.5,K=3;let qi=0;const say=sayer(el);
+  el.innerHTML=head(el,'Búsqueda semántica: recuperar por significado','Vectores ilustrativos de 24 dimensiones; los embeddings reales tienen cientos o miles. El mapa es una proyección aproximada a 2D: las similitudes de la lista se calculan con los vectores completos.')+`<p class="mini-t" aria-hidden="true">Elige una pregunta</p>${radios('q','Pregunta',Q.map((x,i)=>[String(i),x[0]]),'0','rq')}<p class="lab-o rt-o"></p>
+- <div class="rt-g"><div class="fbox rt-m"><svg role="img" aria-label="Mapa de los documentos"></svg></div><ol class="rt-l" aria-label="Documentos ordenados por similitud con la pregunta"></ol></div><div class="legend">${Object.entries(T).map(([k,[v,fb,sh]])=>`<span class="lab-k2"><svg width="16" height="16" aria-hidden="true">${shape(sh,8,8,5,`style="fill:var(${v},${fb})"`)}</svg>${k}</span>`).join('')}<span class="lab-k2"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle cx="8" cy="8" r="1.6" fill="var(--ink)"/></svg>Tu pregunta</span></div>
+- <p class="lab-note">Recupera como mucho ${K} documentos, y solo los que superan una similitud de 0,5. Fíjate en que los textos sin relación no dan 0: dan un valor bajo pero positivo (aquí, entre 0,1 y 0,3), porque los embeddings reales comparten una parte común. Ese valor de base depende del modelo, así que el umbral se calibra con tu modelo y tus datos.</p>`;
+- el.style.setProperty('--rtc','light-dark(#007f99,#00D9FF)');el.style.setProperty('--rtt','light-dark(#fff,#0B1320)');
++ <div class="rt-g"><div class="fbox rt-m"><svg role="img" aria-label="Mapa de los documentos"></svg></div><ol class="rt-l" aria-label="Documentos ordenados por similitud con la pregunta (de 0 a 1; se recuperan los que superan 0,5)"></ol></div><div class="legend">${Object.entries(T).map(([k,[v,fb,sh]])=>`<span class="lab-k2"><svg width="16" height="16" aria-hidden="true">${shape(sh,8,8,5,`style="fill:var(${v},${fb})"`)}</svg>${k}</span>`).join('')}<span class="lab-k2"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle cx="8" cy="8" r="1.6" fill="var(--ink)"/></svg>Tu pregunta</span></div>
++ <p class="lab-note">Recupera como mucho ${K} documentos, y solo los que superan una similitud de 0,5 (la raya vertical de cada barra; la barra azul es un documento recuperado). Fíjate en que los textos sin relación no dan 0: dan un valor bajo pero positivo (aquí, entre 0,1 y 0,3), porque los embeddings reales comparten una parte común. Ese valor de base depende del modelo, así que el umbral se calibra con tu modelo y tus datos.</p>`;
++ el.style.setProperty('--rtc','var(--cyan2)');el.style.setProperty('--rtt','light-dark(#fff,#0B1320)');
+  const sv=q(el,'.rt-m svg');
++ let mapP=[];const tR=tip(q(el,'.rt-m'),()=>mapP,{mode:'xy',label:'Mapa de los documentos y de tu pregunta'});
+  const sims=()=>D.map((d,i)=>[i,cos(Q[qi][1],d[2])]).sort((a,b)=>b[1]-a[1]);
+  const f2=v=>num(v,2,true);
+  const draw=()=>{const S=sims(),rank=new Map(S.map(([i],k)=>[i,k])),top=new Set(S.slice(0,K).filter(x=>x[1]>TH).map(x=>x[0])),sim=new Map(S);
+@@ -407,9 +459,9 @@
+    D.forEach((d,i)=>{if(top.has(i)){const [x,y]=P(d[3]);o+=`<line x1="${qp[0]}" y1="${qp[1]}" x2="${x}" y2="${y}" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/>`}});
+    D.forEach((d,i)=>{const [x,y]=P(d[3]),[v,fb,sh]=T[d[1]],on=top.has(i);o+=shape(sh,x,y,on?12:10,`style="fill:var(${v},${fb})" stroke="${on?'var(--ink)':'var(--bg)'}" stroke-width="${on?3:2}"`)+`<text x="${x}" y="${y+(sh==='tri'?6:4.5)}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:${T[d[1]][3]}">${i+1}</text>`});
+    o+=`<circle cx="${qp[0]}" cy="${qp[1]}" r="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle cx="${qp[0]}" cy="${qp[1]}" r="2.6" fill="var(--ink)"/>`;
+-   sv.innerHTML=o}
++   sv.innerHTML=o;mapP=D.map((d,i)=>{const [x,y]=P(d[3]);return{x,y,t:`<b>${i+1}. ${d[0]}</b><br>${d[1]} · similitud ${f2(sim.get(i))}${top.has(i)?' · recuperado':''}`}});mapP.push({x:qp[0],y:qp[1],t:`<b>Tu pregunta</b><br>${Q[qi][0]}`});tR.refresh()}
+   sv.setAttribute('aria-label',`Mapa aproximado: los documentos se agrupan por tema (cocina arriba a la izquierda, fútbol arriba a la derecha, machine learning abajo a la izquierda y viajes abajo a la derecha). La pregunta cae ${top.size?'junto a los documentos recuperados: '+[...top].map(i=>i+1).join(', '):'lejos de todos los grupos'}.`);
+-  q(el,'.rt-l').innerHTML=S.map(([i,v],k)=>{const on=top.has(i),cm=on?'Recuperado: está entre los 3 primeros y supera 0,5.':v>TH?'Supera 0,5, pero ya hay 3 por delante.':v>.35?'Por debajo del umbral, aunque es del mismo tema que algo relevante.':'Sin relación: similitud baja, pero no 0.';return `<li class="${on?'top':''}"><span class="rn">${i+1}</span><span class="rx">${D[i][0]}${on?' <em>· recuperado</em>':''}<span class="rc">${cm}</span></span><span class="rb" aria-hidden="true"><i style="width:${Math.max(0,v)*100}%"></i></span><b>${f2(v)}</b></li>`}).join('');
++  q(el,'.rt-l').innerHTML=`<li class="rt-h" aria-hidden="true"><span></span><span class="rx">Documento</span><span class="rt-sc"><span>0</span><span class="u">0,5</span><span>1</span></span><span>Sim.</span></li>`+S.map(([i,v],k)=>{const on=top.has(i),cm=on?'Recuperado: está entre los 3 primeros y supera 0,5.':v>TH?'Supera 0,5, pero ya hay 3 por delante.':v>.35?'Por debajo del umbral, aunque es del mismo tema que algo relevante.':'Sin relación: similitud baja, pero no 0.';return `<li class="${on?'top':''}"><span class="rn">${i+1}</span><span class="rx">${D[i][0]}${on?' <em>· recuperado</em>':''}<span class="rc">${cm}</span></span><span class="rb" aria-hidden="true"><i style="width:${Math.max(0,v)*100}%"></i></span><b>${f2(v)}</b></li>`}).join('');
+   const n=top.size,best=S[0];
+   const msg=n?`Se ${n===1?'recupera 1 documento':'recuperan '+n+' documentos'}: de los ${K} más parecidos, ${n===K?'los 3 superan':'solo '+(n===1?'1 supera':n+' superan')} la similitud de 0,5. ${n<K?'Es mejor pasar menos contexto que meter ruido. ':''}El primero es «${D[best[0]][0]}» (${f2(best[1])}).`:`Ningún documento supera 0,5 (el más parecido da ${f2(best[1])}): el asistente debe decir que no tiene información sobre eso, en lugar de inventar.`;
+   q(el,'.rt-o').textContent=msg;return msg};
+--- labs2.orig.js	2026-12-03 18:54:36.997547145 +0000
++++ /home/user/elevate-app/src/vendor/labs2.js	2026-12-03 19:01:43.469907078 +0000
+@@ -1,10 +1,13 @@
+ /* Generado por scripts/convertir.mjs a partir de la v5. No lo edites a mano: edita el origen y vuelve a convertir. */
+ /* eslint-disable */
++/* v6 · arreglos de visualización (revisión visual-03) aplicados sobre el código convertido: ver «v6:» en los comentarios.
++   Si se vuelve a ejecutar convertir.mjs, hay que reaplicarlos (parche en scratchpad/v6/referencia/vendor-v6.patch). */
+ import './labs1.js';
+ /* Laboratorios interactivos (2 de 2): inyección, bucle de agente, riesgo y equidad. Usa window.LABKIT (labs.js). */
+ (() => {
+ const L=window.LABS,K=window.LABKIT;
+ const {q,qa,num,pct,head,rng,setR,radios,onRadio,sayer,setHTML,NB}=K;
++const pctF=K.pctF||((x,d=1)=>num(x*100,d,true)+NB+'%');
+ const tog=(k,label,on)=>`<button type="button" class="tgl" data-t="${k}" aria-pressed="${!!on}"><i aria-hidden="true"></i>${label}</button>`;
+ const pc1=x=>x>=.1||x===0?pct(x):num(x*100,1)+NB+'%';
+ const css=`
+@@ -14,7 +17,8 @@
+ .lab .ch-l b{font-weight:700;white-space:nowrap}
+ .lab .ch-l .open b{color:var(--err,#d92d4a)}
+ .lab .ch-l .part b{color:var(--ink)}
+-.lab .ch-l .closed b{color:var(--link)}
++.lab .ch-l .closed b{color:var(--ok)}
++.lab .ch-l .closed b::before{content:"✓ "}.lab .ch-l .open b::before{content:"✕ "}.lab .ch-l .part b::before{content:"◐ "}
+ .lab .ch-l small{display:block;color:var(--muted)}
+ .lab .risk-n{font:700 1.5rem var(--disp);font-variant-numeric:tabular-nums}
+ .lab .steps .st-call{background:var(--tint)}
+@@ -22,7 +26,7 @@
+ .lab .steps .st-tool{border-style:dashed}
+ .lab .steps .st-err{border-color:var(--err,#d92d4a);box-shadow:inset 4px 0 0 var(--err,#d92d4a)}
+ .lab .steps .st-cut{border-color:var(--err,#d92d4a);background:color-mix(in srgb,var(--err,#d92d4a) 8%,var(--bg));box-shadow:inset 4px 0 0 var(--err,#d92d4a)}
+-.lab .steps .st-ans{border-color:var(--blue);box-shadow:inset 4px 0 0 var(--blue)}
++.lab .steps .st-ans{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+ .lab .ag-bar{display:block;height:6px;border-radius:3px;background:var(--blue);margin-top:6px;max-width:100%}
+ .lab .ag-st{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+ .lab fieldset.rk{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}
+@@ -33,6 +37,39 @@
+ .lab .rk-d ul{margin:6px 0 0;padding-left:20px}
+ .lab .checks span{display:block}
+ .lab .checks .un{background:var(--surf);border:1px dashed var(--muted)}
++:root .lab .checks span.ok{background:var(--ok-bg);box-shadow:inset 4px 0 0 var(--ok)}
++:root .lab .checks span.ko{background:var(--err-bg);box-shadow:inset 4px 0 0 var(--err)}
++.lab .checks b .ic{display:inline-block;width:1.2em;font-style:normal}
++.lab .checks .ok .ic{color:var(--ok)}.lab .checks .ko .ic{color:var(--err)}.lab .checks .un .ic{color:var(--muted)}
++:root .lab .risk .lseg button.right{background:var(--ok);color:var(--on-accent);text-decoration:none}
++:root .lab .risk .lseg button.right::before{content:"✓ "}
++:root .lab .risk .lseg button.wrong{background:var(--err-bg);color:var(--ink);text-decoration:line-through;text-decoration-color:var(--err)}
++:root .lab .risk .lseg button.wrong::before{content:"✕ ";color:var(--err)}
++/* bucle del agente: barra apilada por llamada, en escala común */
++.lab .ag-k{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.8125rem;color:var(--muted);margin:10px 0 0}
++.lab .ag-k span{display:inline-flex;align-items:center;gap:6px}
++.lab .ag-k i{width:14px;height:10px;border-radius:2px;display:inline-block}
++.lab .ag-s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0 6px}
++.lab .ag-t{display:flex;height:12px;border-radius:3px;background:var(--data-track);overflow:hidden}
++.lab .ag-t i,.lab .ag-k i{flex:none}
++.lab .ag-sys{background:color-mix(in srgb,var(--ink) 70%,var(--bg))}
++.lab .ag-sys.cache{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 70%,var(--bg)) 0 3px,var(--bg) 3px 6px)}
++.lab .ag-q{background:var(--blue)}
++.lab .ag-h{background:var(--cyan2)}
++.lab .ag-n{font:600 .8125rem var(--mono);white-space:nowrap}
++/* equidad: gráfico de intervalos */
++.lab .fi{margin:6px 0 4px}
++.lab .fi svg{display:block;width:100%;overflow:visible}
++.lab .fi .fband{fill:color-mix(in srgb,var(--ok) 14%,transparent);stroke:color-mix(in srgb,var(--ok) 50%,transparent);stroke-dasharray:3 3}
++.lab .fi .z{stroke:var(--ink);stroke-width:1}
++.lab .fi .wh{stroke:var(--ink);stroke-width:2}
++.lab .fi .wh.un{stroke:var(--muted)}
++.lab .fi .pt-ok{fill:var(--ok)}.lab .fi .pt-ko{fill:var(--err)}.lab .fi .pt-un{fill:var(--bg);stroke:var(--ink);stroke-width:2}
++.lab .fi .lbl{font:600 13px var(--text);fill:var(--ink)}
++.lab .fi .st{font:700 12px var(--text)}.lab .fi .st.ok{fill:var(--ok)}.lab .fi .st.ko{fill:var(--err)}.lab .fi .st.un{fill:var(--muted)}
++.lab .fi .tk{font:500 11px var(--mono);fill:var(--muted)}
++.lab .fi .gl{stroke:var(--rule)}
++@media (forced-colors:active){.lab .fi .fband{fill:none;stroke:CanvasText}.lab .ag-t i{forced-color-adjust:none}}
+ .lab .fr td,.lab .fr th{font-variant-numeric:tabular-nums}
+ .lab .fr .ci{color:var(--muted);white-space:nowrap}
+ `;
+@@ -114,6 +151,7 @@
+  el.innerHTML=K.head(el,'El bucle de un agente','Pregunta: «¿Cuánto costó el envío más caro de marzo?». Precios ilustrativos: 3 € por millón de tokens de entrada y 15 € por millón de salida.')+`
+  <div class="lab-c">${rng('lim','Límite de llamadas al modelo',1,6,1,lim)}<div><p class="mini-t" aria-hidden="true">La herramienta buscar_pedidos</p>${radios('m','La herramienta buscar_pedidos',[['ok','Funciona'],['once','Falla una vez'],['always','Falla siempre']],'ok')}</div><div class="tgls">${tog('cache','Caché de prompts',false)}</div></div>
+  <div class="lbtns"><button type="button" class="lb" data-a="step">Siguiente paso</button><button type="button" class="lb ghost" data-a="all">Ejecutar todo</button><button type="button" class="lb ghost" data-a="reset">Reiniciar</button></div>
++ <p class="ag-k" aria-hidden="true"><span><i class="ag-sys"></i>Instrucciones y herramientas (${SYS})</span><span><i class="ag-q"></i>Tu pregunta (${QT})</span><span><i class="ag-h"></i>Historial (crece en cada paso)</span><span><i class="ag-sys cache"></i>Leído de la caché</span></p><p class="lab-note" style="margin-top:2px">Cada barra son los tokens de entrada de una llamada, todas en la misma escala: lo que se reenvía crece con cada paso.</p>
+  <ol class="steps" aria-label="Traza del agente"></ol><dl class="pg-st ag-st"><div><dt>Llamadas al modelo</dt><dd data-s="c">0</dd></div><div><dt>Ejecuciones de herramientas</dt><dd data-s="x">0</dd></div><div><dt>Tokens de entrada</dt><dd data-s="ti">0</dd></div><div><dt>Tokens de salida</dt><dd data-s="to">0</dd></div><div><dt>Coste</dt><dd data-s="e">0 €</dd></div></dl><p class="lab-o"></p>
+  <p class="lab-note">Pensar y pedir una herramienta salen en la misma llamada al modelo. Quien ejecuta la herramienta es tu código, no el modelo; y cada llamada vuelve a enviar las instrucciones, las definiciones de las herramientas y todo el historial.</p>`;
+  setR(el,'lim',String(lim),lim+' llamadas');
+@@ -126,7 +164,7 @@
+   return{ev,rows,calls,tools,tin,tout,cost,cut,done,got}};
+  const maxIn=()=>{let h=0,m=0;for(const e of script(mode)){if(e.t==='call'){m=Math.max(m,SYS+QT+h);h+=e.out}else h+=e.tok}return m};
+  const draw=()=>{const R=run(),mx=maxIn();
+-  setHTML(q(el,'.steps'),R.rows.map(r=>r.t==='call'?`<li class="${r.ans?'st-ans':'st-call'}"><b>Llamada ${r.k} al modelo</b><span>Entrada: ${r.inp} tokens (${SYS} de instrucciones y herramientas, ${QT} de tu pregunta y ${r.hist} de historial)${r.cached?`, ${r.cached} leídos de la caché`:''}. Salida: ${r.out} tokens. Coste: ${num(r.c,5)} €.<i class="ag-bar" style="width:${(r.inp/mx*100).toFixed(1)}%" aria-hidden="true"></i>${r.ans?`Responde: «${r.ans}»`:`Piensa: «${r.think}»<br>Pide ejecutar: <code>${r.use}</code>`}</span></li>`
++  setHTML(q(el,'.steps'),R.rows.map(r=>r.t==='call'?`<li class="${r.ans?'st-ans':'st-call'}"><b>Llamada ${r.k} al modelo</b><span>Entrada: ${r.inp} tokens (${SYS} de instrucciones y herramientas, ${QT} de tu pregunta y ${r.hist} de historial)${r.cached?`, ${r.cached} leídos de la caché`:''}. Salida: ${r.out} tokens. Coste: ${num(r.c,5)} €.<span class="ag-s" aria-hidden="true"><span class="ag-t" style="width:${(r.inp/mx*100).toFixed(1)}%"><i class="ag-sys${r.cached?' cache':''}" style="width:${(SYS/r.inp*100).toFixed(2)}%"></i><i class="ag-q" style="width:${(QT/r.inp*100).toFixed(2)}%"></i><i class="ag-h" style="width:${(r.hist/r.inp*100).toFixed(2)}%"></i></span><b class="ag-n">${num(r.inp,0)} tokens</b></span>${r.ans?`Responde: «${r.ans}»`:`Piensa: «${r.think}»<br>Pide ejecutar: <code>${r.use}</code>`}</span></li>`
+    :r.err?`<li class="st-err"><b>Error de herramienta</b><span>Tu código ejecuta <code>${r.name}</code>, captura el fallo y devuelve al modelo un resultado marcado como error, sin romper el bucle: <code>{"type": "tool_result", "is_error": true, "content": "${r.res}"}</code> (${r.tok} tokens al historial).</span></li>`
+    :`<li class="st-tool"><b>Tu código ejecuta</b><span><code>${r.name}</code> → «${r.res}» (${r.tok} tokens que se añaden al historial).</span></li>`).join('')+(R.cut?`<li class="st-cut"><b>Corte por límite</b><span>Se ha alcanzado el límite de ${lim} ${lim===1?'llamada':'llamadas'} al modelo sin respuesta final. Tu código para el bucle y devuelve lo que hay: «No he podido terminar. ${R.got.length?'Lo que he conseguido: '+R.got.join('; ')+'.':'No he llegado a obtener datos.'}» Registra el corte y avisa a una persona.</span></li>`:''));
+   q(el,'[data-s=c]').textContent=R.calls;q(el,'[data-s=x]').textContent=R.tools;q(el,'[data-s=ti]').textContent=R.tin;q(el,'[data-s=to]').textContent=R.tout;q(el,'[data-s=e]').textContent=num(R.cost,4)+' €';
+@@ -185,38 +223,54 @@
+  const KEYS=['ap','tpr','fpr','ppv'];
+  const ci=()=>{const ds={ap:[],tpr:[],fpr:[],ppv:[]};for(let b=0;b<BS;b++){const a=met(G.A,tA,IA[b]),c=met(G.B,tB,IB[b]);for(const k of KEYS)if(isFinite(a[k]-c[k]))ds[k].push(a[k]-c[k])}const o={};for(const k of KEYS){const v=ds[k].sort((x,y)=>x-y);o[k]=v.length?[v[Math.floor(.025*v.length)],v[Math.ceil(.975*v.length)-1]]:[NaN,NaN]}return o};
+  const bA=met(G.A,0).base,bB=met(G.B,0).base;
+- el.innerHTML=head(el,'Equidad por grupos',`Clasificador de préstamos con datos sintéticos: 1 = devolvería el préstamo. ${N} personas por grupo; en esta muestra devolverían el ${pct(bA)} del grupo A y el ${pct(bB)} del grupo B. Las puntuaciones están calibradas en los dos grupos.`)+`
++ el.innerHTML=head(el,'Equidad por grupos',`Clasificador de préstamos con datos sintéticos: 1 = devolvería el préstamo. ${N} personas por grupo; en esta muestra devolverían el ${pctF(bA)} del grupo A y el ${pctF(bB)} del grupo B. Las puntuaciones están calibradas en los dos grupos.`)+`
+  <div class="lab-c">${radios('mode','Tipo de umbral',[['one','Un umbral para todos'],['two','Un umbral por grupo']],'one')}
+  ${rng('a','Umbral común',.1,.9,.01,.5)}<div class="fb" hidden>${rng('b','Umbral del grupo B',.1,.9,.01,.5)}</div>${rng('m','Margen de tolerancia',2,10,1,mg)}</div>
+  <div class="fwarn"></div>
+- <div class="scroll"><table class="tbl stk fr"><caption class="sr">Métricas por grupo, diferencia e intervalo de confianza del 95 %</caption><thead><tr><th scope="col">Métrica</th><th class="num" scope="col">Grupo A</th><th class="num" scope="col">Grupo B</th><th class="num" scope="col">Diferencia A − B</th><th class="num" scope="col">IC 95 % (pts)</th></tr></thead><tbody></tbody></table></div>
++ <p class="mini-t">Diferencia entre grupos (A − B), en puntos, con su intervalo de confianza del 95 %. La franja verde es el margen de tolerancia: se cumple si todo el intervalo cae dentro.</p>
++ <div class="fi"><svg role="img" aria-label="Gráfico de intervalos de las diferencias entre grupos"></svg></div>
++ <details class="lab-alt"><summary>Ver las métricas en una tabla</summary><div class="scroll"><table class="tbl stk fr"><caption class="sr">Métricas por grupo, diferencia e intervalo de confianza del 95 %</caption><thead><tr><th scope="col">Métrica</th><th class="num" scope="col">Grupo A</th><th class="num" scope="col">Grupo B</th><th class="num" scope="col">Diferencia A − B</th><th class="num" scope="col">IC 95 % (pts)</th></tr></thead><tbody></tbody></table></div></details>
+  <div class="checks" role="list" aria-label="Definiciones de equidad"></div><p class="lab-o"></p>
+  <p class="lab-note">Los intervalos de confianza salen de ${BS} remuestreos (bootstrap) de cada grupo. Solo se afirma «Se cumple» si todo el intervalo cae dentro del margen; si lo cruza, la diferencia no se distingue del ruido de la muestra.</p>
+  <details class="lab-alt"><summary>Ver la calibración por tramos de puntuación</summary><div class="fcal"></div></details>`;
+  const calib=()=>{const bins=[0,.2,.4,.6,.8,1.0001];const row=(D,lo,hi)=>{let n=0,y=0,s=0;for(let i=0;i<N;i++)if(D.S[i]>=lo&&D.S[i]<hi){n++;y+=D.Y[i];s+=D.S[i]}return n?[y/n,s/n,n]:[NaN,NaN,0]};
+   q(el,'.fcal').innerHTML=`<table class="lab-tbl"><caption>Calibración: con la misma puntuación, ¿devuelven en la misma proporción?</caption><thead><tr><th scope="col">Puntuación</th><th scope="col">A: puntuación media</th><th scope="col">A: devuelven</th><th scope="col">B: puntuación media</th><th scope="col">B: devuelven</th></tr></thead><tbody>${bins.slice(0,-1).map((lo,k)=>{const a=row(G.A,lo,bins[k+1]),b=row(G.B,lo,bins[k+1]);return `<tr><td>${num(lo,1,true)}–${num(Math.min(1,bins[k+1]),1,true)}</td><td>${pct(a[1])}</td><td>${pct(a[0])} (${a[2]})</td><td>${pct(b[1])}</td><td>${pct(b[0])} (${b[2]})</td></tr>`}).join('')}</tbody></table><p class="lab-note">En cada tramo, la proporción que devuelve se parece a la puntuación media en los dos grupos: las puntuaciones están calibradas. Aun así, con tasas base distintas, la calibración (o la paridad predictiva) y la igualdad de probabilidades no pueden cumplirse a la vez salvo con un clasificador perfecto (Kleinberg y otros, 2016; Chouldechova, 2017).</p>`};
+- const draw=()=>{raf=0;if(mode==='one')tB=tA;const a=met(G.A,tA),b=met(G.B,tB),C=ci(),m=mg/100,dp=x=>num(x*100,1)+' pts';
++ /* v6: los intervalos (200 remuestreos) se recalculan al dejar de mover el control; mientras, se mueven los puntos */
++ let Cc=null,ciT=0;const ciKey=()=>tA+'|'+tB;let ciK='';
++ const draw=(quick)=>{raf=0;if(mode==='one')tB=tA;const a=met(G.A,tA),b=met(G.B,tB),m=mg/100,dp=x=>num(x*100,1,true)+' pts';
++  if(!Cc||(!quick&&ciK!==ciKey())){Cc=ci();ciK=ciKey()}else if(ciK!==ciKey()){const d={};for(const k of KEYS){const old=Cc[k],c0=(old[0]+old[1])/2,nd=a[k]-b[k];d[k]=[old[0]-c0+nd,old[1]-c0+nd]}Cc=d;clearTimeout(ciT);ciT=setTimeout(()=>{Cc=null;say(draw(),300)},180)}
++  const C=Cc;
+   setR(el,'a',num(tA,2,true),(mode==='one'?'umbral común ':'umbral A ')+num(tA,2,true));setR(el,'b',num(tB,2,true),'umbral B '+num(tB,2,true));setR(el,'m',mg+' puntos',mg+' puntos');
+   q(el,'.fb').hidden=mode==='one';q(el,'input[data-k=b]').value=tB;q(el,'label[for="'+q(el,'input[data-k=a]').id+'"]').textContent=mode==='one'?'Umbral común':'Umbral del grupo A';
+   const rows=[['Tasa de aprobación','ap'],['Verdaderos positivos (de quienes devolverían, aprobados)','tpr'],['Falsos positivos (de quienes no devolverían, aprobados)','fpr'],['Precisión (de los aprobados, devuelven)','ppv']];
+-  q(el,'.fr tbody').innerHTML=rows.map(([n,k])=>`<tr><td>${n}</td><td class="num" data-l="Grupo A">${pct(a[k])}</td><td class="num" data-l="Grupo B">${pct(b[k])}</td><td class="num" data-l="Diferencia">${dp(a[k]-b[k])}</td><td class="num ci" data-l="IC 95 %">${num(C[k][0]*100,1)} a ${num(C[k][1]*100,1)}</td></tr>`).join('')+`<tr><td>Exactitud</td><td class="num" data-l="Grupo A">${pct(a.acc)}</td><td class="num" data-l="Grupo B">${pct(b.acc)}</td><td class="num" data-l="Diferencia">${dp(a.acc-b.acc)}</td><td class="num ci" data-l="IC 95 %">–</td></tr>`;
++  q(el,'.fr tbody').innerHTML=rows.map(([n,k])=>`<tr><td>${n}</td><td class="num" data-l="Grupo A">${pctF(a[k])}</td><td class="num" data-l="Grupo B">${pctF(b[k])}</td><td class="num" data-l="Diferencia">${dp(a[k]-b[k])}</td><td class="num ci" data-l="IC 95 %">${num(C[k][0]*100,1,true)} a ${num(C[k][1]*100,1,true)}</td></tr>`).join('')+`<tr><td>Exactitud</td><td class="num" data-l="Grupo A">${pctF(a.acc)}</td><td class="num" data-l="Grupo B">${pctF(b.acc)}</td><td class="num" data-l="Diferencia">${dp(a.acc-b.acc)}</td><td class="num ci" data-l="IC 95 %">–</td></tr>`;
+   const st=k=>{const [lo,hi]=C[k];if(lo>=-m&&hi<=m)return 1;if(lo>m||hi<-m)return -1;return 0};
+   const eod=Math.min(st('tpr'),st('fpr'))===-1?-1:(st('tpr')===1&&st('fpr')===1?1:0);
+   const ck=[['Paridad demográfica','misma tasa de aprobación',st('ap')],['Igualdad de oportunidades','misma tasa de verdaderos positivos',st('tpr')],['Igualdad predictiva','misma tasa de falsos positivos',st('fpr')],['Igualdad de probabilidades','mismas tasas de verdaderos y de falsos positivos: oportunidades e igualdad predictiva a la vez',eod],['Paridad predictiva','misma precisión: de los aprobados, devuelven en la misma proporción',st('ppv')]];
+   const LB={1:'Se cumple',0:'No se puede afirmar',[-1]:'No se cumple'};
+-  q(el,'.checks').innerHTML=ck.map(([t,s,v])=>`<span role="listitem" class="${v===1?'ok':v===-1?'ko':'un'}"><b>${LB[v]}</b> · ${t} <small>(${s}, con un margen de ${mg} puntos${v===0?'; el intervalo de confianza cruza el margen':''})</small></span>`).join('');
++  /* v6: gráfico de intervalos: una fila por métrica, punto = diferencia, bigote = IC 95 %, franja = ±margen alrededor de 0 */
++  {const sv=q(el,'.fi svg'),Wd=sv.clientWidth||600,narrow=Wd<520,lw=narrow?0:230,sw=narrow?0:120,rh=narrow?58:40,top=8,R=rows,Hd=top+R.length*rh+26;sv.setAttribute('height',Hd);sv.style.height=Hd+'px';
++   const lo=-.4,hi=.4,X=v=>lw+(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(Wd-lw-sw-10);let o=`<rect class="fband" x="${X(-m)}" y="${top-4}" width="${X(m)-X(-m)}" height="${R.length*rh+4}"/>`;
++   [-.4,-.2,0,.2,.4].forEach(v=>o+=`<line class="gl" x1="${X(v)}" x2="${X(v)}" y1="${top}" y2="${top+R.length*rh}"/><text class="tk" x="${X(v)}" y="${Hd-6}" text-anchor="middle">${v>0?'+':''}${num(v*100,0)}</text>`);
++   o+=`<line class="z" x1="${X(0)}" x2="${X(0)}" y1="${top-4}" y2="${top+R.length*rh}"/>`;
++   R.forEach(([n,k],i)=>{const d=a[k]-b[k],[l,h]=C[k],v=st(k),cy=top+i*rh+(narrow?36:rh/2),cls=v===1?'ok':v===-1?'ko':'un',short=n.replace(/ \(.*\)/,'');
++    o+=narrow?`<text class="lbl" x="0" y="${top+i*rh+14}">${short}</text><text class="st ${cls}" x="${Wd}" y="${top+i*rh+14}" text-anchor="end">${v===1?'✓ Se cumple':v===-1?'✕ No se cumple':'? No se puede afirmar'}</text>`:`<text class="lbl" x="0" y="${cy+4}">${short}</text><text class="st ${cls}" x="${Wd}" y="${cy+4}" text-anchor="end">${v===1?'✓ Se cumple':v===-1?'✕ No se cumple':'? No se puede afirmar'}</text>`;
++    o+=`<line class="wh ${cls}" x1="${X(l)}" x2="${X(h)}" y1="${cy}" y2="${cy}"/><line class="wh ${cls}" x1="${X(l)}" x2="${X(l)}" y1="${cy-5}" y2="${cy+5}"/><line class="wh ${cls}" x1="${X(h)}" x2="${X(h)}" y1="${cy-5}" y2="${cy+5}"/>`+(cls==='ok'?`<circle class="pt-ok" cx="${X(d)}" cy="${cy}" r="6"/>`:cls==='ko'?`<rect class="pt-ko" x="${X(d)-5.5}" y="${cy-5.5}" width="11" height="11" transform="rotate(45 ${X(d)} ${cy})"/>`:`<circle class="pt-un" cx="${X(d)}" cy="${cy}" r="5.5"/>`)});
++   sv.innerHTML=o;sv.setAttribute('aria-label','Diferencias entre grupos con su intervalo de confianza y un margen de ±'+mg+' puntos: '+R.map(([n,k])=>`${n.replace(/ \(.*\)/,'')} ${dp(a[k]-b[k])} (de ${num(C[k][0]*100,1,true)} a ${num(C[k][1]*100,1,true)})`).join('; ')+'.')}
++  q(el,'.checks').innerHTML=ck.map(([t,s,v])=>`<span role="listitem" class="${v===1?'ok':v===-1?'ko':'un'}"><b><i class="ic" aria-hidden="true">${v===1?'✓':v===-1?'✕':'?'}</i>${LB[v]}</b> · ${t} <small>(${s}, con un margen de ${mg} puntos${v===0?'; el intervalo de confianza cruza el margen':''})</small></span>`).join('');
+   const nOk=ck.filter(x=>x[2]===1).length,nUn=ck.filter(x=>x[2]===0).length,nKo=ck.filter(x=>x[2]===-1).length,triv=Math.min(a.tpr-a.fpr,b.tpr-b.fpr)<.15;
+   const ratio=Math.min(a.ap,b.ap)/Math.max(a.ap,b.ap);
+   let msg=nOk===5?(triv?'Se cumplen las cinco, pero solo porque el clasificador apenas distingue: aprueba a casi todos o a casi nadie.':'Se cumplen las cinco con este margen.'):`Con un margen de ${mg} puntos, de las 5 definiciones: ${nOk} se ${nOk===1?'cumple':'cumplen'}, ${nKo} no${nUn?` y en ${nUn} no se puede afirmar nada, porque la diferencia observada cabe dentro del ruido`:''}.`;
+-  msg+=` Con tasas base distintas (A ${pct(bA)}, B ${pct(bB)}) y un clasificador que distingue, no se pueden cumplir todas a la vez: tasa de aprobación = FP + (VP − FP) × tasa base, así que si VP y FP se igualan entre grupos, la aprobación tiene que diferir. Hay que decidir cuál importa en cada caso y documentarlo.`;
++  msg+=` Con tasas base distintas (A ${pctF(bA)}, B ${pctF(bB)}) y un clasificador que distingue, no se pueden cumplir todas a la vez: tasa de aprobación = FP + (VP − FP) × tasa base, así que si VP y FP se igualan entre grupos, la aprobación tiene que diferir. Hay que decidir cuál importa en cada caso y documentarlo.`;
+   msg+=` Razón entre tasas de aprobación: ${num(ratio,2,true)} (la regla de los cuatro quintos, usada en EE. UU., pide al menos 0,80).`;
+   q(el,'.lab-o').textContent=msg;
+   setHTML(q(el,'.fwarn'),mode==='two'?'<p class="lab-warn"><b>Atención:</b> un umbral por grupo sirve aquí para ver el conflicto entre métricas; no es una receta. Usar el grupo (un atributo protegido) en la decisión puede ser discriminación directa, ilegal en muchos contextos: en la UE, por ejemplo, en el acceso a bienes y servicios, incluido el crédito. Consulta con el área jurídica y prioriza corregir los datos y las etiquetas.</p>':'');
+   return ck.map(([t,,v])=>`${t}: ${LB[v].toLowerCase()}`).join('. ')+'.'};
+- const later=()=>{if(!raf)raf=requestAnimationFrame(()=>{say(draw(),900)})};
++ const later=()=>{if(!raf)raf=requestAnimationFrame(()=>{say(draw(true),900)})};
+  el.addEventListener('input',e=>{const k=e.target.dataset.k;if(k==='a'){tA=+e.target.value;later()}if(k==='b'){tB=+e.target.value;later()}if(k==='m'){mg=+e.target.value;later()}});
+  onRadio(el,(k,v)=>{if(k!=='mode')return;mode=v;if(v==='two')tB=tA;say((v==='two'?'Un umbral por grupo. Aviso legal debajo. ':'Un umbral para todos. ')+draw(),200)});
+- q(el,'details.lab-alt').addEventListener('toggle',calib,{once:true});
++ qa(el,'details.lab-alt')[1].addEventListener('toggle',calib,{once:true});
++ K.live(q(el,'.fi'),()=>draw());
+  draw()};
+ })();
+ 

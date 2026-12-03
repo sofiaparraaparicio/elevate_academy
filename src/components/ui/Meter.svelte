@@ -1,0 +1,25 @@
+<!-- Medidor (barra de progreso) con pista visible. Un solo componente para todas las barras de la web.
+     Props: value (0–max), max (100), label (nombre accesible, obligatorio), showValue (muestra «72 %» a la derecha),
+            size 'sm' | 'md' | 'lg', tone 'accent' | 'ok' | 'muted', class. Sin degradado en la marca de datos. -->
+<script>
+  let {value = 0, max = 100, label, showValue = false, size = 'md', tone = 'accent', class: cls = ''} = $props();
+  const pct = $derived(Math.max(0, Math.min(100, max ? (value / max) * 100 : 0)));
+  const shown = $derived(`${Math.round(pct)} %`);
+</script>
+
+<div class="meter {size} {tone} {cls}">
+  <div class="track" role="progressbar" aria-label={label} aria-valuemin="0" aria-valuemax={max} aria-valuenow={Math.round(value)} aria-valuetext={shown}>
+    <i style="width:{pct}%"></i>
+  </div>
+  {#if showValue}<span class="v" aria-hidden="true">{shown}</span>{/if}
+</div>
+
+<style>
+  .meter{display:flex;align-items:center;gap:10px;width:100%}
+  .track{position:relative;flex:1;height:8px;border-radius:var(--r-pill);background:var(--data-track);overflow:hidden}
+  .sm .track{height:4px}.lg .track{height:12px}
+  i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--data-fill);transition:width var(--t-slow) var(--ease-out)}
+  .ok i{background:var(--ok)}.muted i{background:var(--line)}
+  .v{font:600 var(--fs-xs)/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ink-2);min-width:3.4em;text-align:right}
+  @media (forced-colors:active){.track{border:1px solid CanvasText;background:Canvas}i{background:Highlight;forced-color-adjust:none}}
+</style>

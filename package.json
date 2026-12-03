@@ -1,0 +1,28 @@
+{
+  "name": "elevate-academy",
+  "private": true,
+  "version": "6.0.0",
+  "type": "module",
+  "scripts": {
+    "convertir": "node scripts/convertir.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "medir": "node scripts/medir.mjs",
+    "e2e": "playwright test",
+    "servir": "node scripts/servir.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@sveltejs/vite-plugin-svelte": "^5.1.0",
+    "jsdom": "^26.0.0",
+    "playwright": "^1.63.0",
+    "svelte": "^5.40.0",
+    "vite": "^6.3.0",
+    "vitest": "^3.2.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
+}

@@ -1,0 +1,83 @@
+/* ==========================================================================
+   base.css: reinicio, tipografía, disposición y utilidades globales. Los componentes llevan su propio CSS con ámbito.
+   Convenciones: clases en español o abreviadas, en minúscula y con guiones (.ea-…  para utilidades globales nuevas).
+   ========================================================================== */
+*,*::before,*::after{box-sizing:border-box}
+*{min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--nav-h) + 16px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs-md)/var(--lh-text) var(--font-text);font-synthesis:weight;font-feature-settings:"liga" 0,"calt" 0;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+h1,h2,h3,h4,h5,h6{font-family:var(--font-disp);font-weight:700;line-height:var(--lh-tight);letter-spacing:-.02em;text-wrap:balance;margin:0;color:var(--ink)}
+h1{font-size:var(--fs-4xl)}h2{font-size:var(--fs-3xl)}h3{font-size:var(--fs-xl)}
+p{margin:0}
+p,li,dd{text-wrap:pretty}
+i,em,cite,dfn,address{font-style:normal}
+em{font-weight:600}
+b,strong{font-weight:700}
+sub,sup{font-size:.72em;line-height:0;position:relative;vertical-align:baseline}
+sup{top:-.45em}sub{bottom:-.22em}
+small{font-size:var(--fs-xs)}
+hr{border:0;border-top:1px solid var(--rule);margin:var(--sp-5) 0}
+img,svg,canvas{max-width:100%}
+::selection{background:color-mix(in srgb,var(--cyan) 40%,transparent);color:inherit}
+::placeholder{color:var(--muted);opacity:1}
+code,kbd,samp,pre,tt{font-family:var(--font-mono);font-feature-settings:"liga" 0,"calt" 0}
+:not(pre)>code,kbd{font-size:.9em;background:var(--tint);color:var(--ink);padding:.08em .35em;border-radius:var(--r-s);overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* foco: 3 px, ≥3:1 en los dos temas */
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+
+/* botones y controles nativos (los usan también laboratorios y figuras) */
+button{font:600 var(--fs-sm)/1.25 var(--font-text);min-height:44px;padding:8px 16px;border-radius:var(--r-m);cursor:pointer;color:inherit;background:var(--card);border:1px solid var(--line)}
+button:disabled{cursor:not-allowed;opacity:.6}
+select,input[type=text],input[type=search],input[type=email],input[type=number],input[type=url],textarea{font:var(--fs-md)/1.5 var(--font-text);min-height:44px;padding:8px 12px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;transition:border-color var(--t-fast)}
+select:hover,input:hover,textarea:hover{border-color:var(--ink)}
+input[type=range]{width:100%;height:44px;accent-color:var(--accent-fill);margin:0;cursor:pointer}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent-fill);width:1.15em;height:1.15em}
+textarea{resize:vertical}
+
+/* ---------- disposición ---------- */
+.wrap{max-width:var(--wrap);margin-inline:auto}
+.read{max-width:var(--read)}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(var(--gut),env(safe-area-inset-left,0px));padding-right:max(var(--gut),env(safe-area-inset-right,0px))}
+.band.tight{padding-block:clamp(20px,3vw,40px)}
+.alt{background:var(--surf)}
+.stack-y{display:grid;gap:var(--sp-4)}
+.sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 24px;margin-bottom:var(--sp-5)}
+
+/* ---------- utilidades ---------- */
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fine{font-size:var(--fs-xs);color:var(--muted)}
+.muted{color:var(--muted)}
+.lead{font-size:var(--fs-lg);color:var(--ink-2);max-width:62ch}
+.intro2{max-width:70ch;margin-top:10px;color:var(--muted)}
+.kicker{font:700 var(--fs-xs)/1.3 var(--font-text);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.num-f{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}
+.scroll{overflow-x:auto;overscroll-behavior-x:contain;position:relative}
+.scroll:focus-visible,pre:focus-visible{outline-offset:-3px}
+
+/* tabla base (DataTable y apuntes) */
+.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.tbl th{text-align:left;font-size:var(--fs-xs);font-weight:700;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--rule-strong);vertical-align:bottom;letter-spacing:.02em}
+.tbl td{padding:12px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* clases heredadas que usan laboratorios y figuras (v5) */
+.chip{display:inline-block;padding:6px 12px;border-radius:var(--r-pill);background:var(--tint);color:var(--ink);font-weight:600;font-size:var(--fs-sm);white-space:nowrap}
+.chip.dk{background:var(--ink);color:var(--bg)}.chip.ac{background:var(--cyan);color:#0B1320}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:var(--fs-xs);color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ---------- movimiento reducido y colores forzados ---------- */
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+@media (forced-colors:active){
+ :root{--focus:Highlight}
+ button,select,input,textarea{border:1px solid ButtonText}
+ [aria-current]:not([aria-current=false]){outline:2px solid Highlight;outline-offset:2px}
+ [aria-selected=true]{outline:2px solid Highlight}
+ .sr{forced-color-adjust:none}
+}

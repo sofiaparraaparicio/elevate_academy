@@ -1,0 +1,40 @@
+/* Apuntes, figuras y laboratorios: estilos de la v5 (content-v5.css, generado) más los retoques de la v6.
+   Se carga con el componente Blocks y con la acción use:lab, no en el arranque. */
+@import './content-v5.css';
+
+@media (max-width:700px){.cm,.gd-g,.of-g{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- lectura más aireada ---------- */
+.v6-read{font-size:1.0625rem;line-height:1.7}
+.v6-read>p,.v6-read>.ap-l{margin:0 0 1.1em;max-width:68ch}
+.v6-read .ap-h{margin-top:1.8em}
+.formula,.nota,.ex,.ej,.code,.dg{margin-block:1.5em}
+.nota{border-radius:var(--r-m);border-left-width:3px}
+.ex{background:var(--surf)}
+.ej{border:1px solid var(--rule-strong);background:var(--card);box-shadow:var(--elev-1)}
+.cmp>div{background:var(--card)}
+
+/* ---------- fracciones bien dibujadas ----------
+   La raya cubre siempre el más ancho de numerador y denominador: la columna de la rejilla toma el ancho mayor y el
+   borde superior del denominador ocupa toda la columna. El separador « / » oculto se lee y se copia. */
+.frac{display:inline-grid;grid-template-columns:auto;vertical-align:middle;text-align:center;line-height:1.25;margin:0 .15em;position:relative}
+.frac-n,.frac-d{display:block;padding:0 .25em;justify-self:stretch;white-space:nowrap}
+.frac-n{padding-bottom:.08em}
+.frac-d{border-top:.09em solid currentColor;padding-top:.12em}
+.frac>.sr{grid-row:auto}
+.f-line{white-space:nowrap}
+@media (forced-colors:active){.frac-d{border-top-color:CanvasText}}
+
+/* ---------- código: copia accesible ---------- */
+.code-h button{background:transparent;color:#e2e8f0;border-color:#3a4d70}
+
+/* ---------- laboratorios: tarjeta del sistema ---------- */
+.lab{background:var(--card);border-color:var(--rule);border-radius:var(--r-l);box-shadow:var(--elev-1)}
+.lab-loading{display:grid;place-items:center;min-height:280px;color:var(--muted);font-size:var(--fs-sm)}
+.lb{border-radius:var(--r-m)}
+
+@media (forced-colors:active){
+ .lab,.code,.formula,.nota,.ex,.ej{border:1px solid CanvasText}
+ .flow li,.stack li:first-child{border:1px solid CanvasText}
+ .lab [aria-pressed=true],.lab [aria-checked=true]{outline:2px solid Highlight}
+}
