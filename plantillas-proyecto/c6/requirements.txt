@@ -1,0 +1,2 @@
+# Lo que necesitan las pruebas (y la integración continua). Versiones comprobadas en PyPI en diciembre de 2026.
+pytest==9.2.0

@@ -1,0 +1,6 @@
+{"texto": "El pedido llegó en dos días y la camiseta es tal como en la foto.", "etiqueta": "positiva"}
+{"texto": "La talla no corresponde y nadie responde a mis correos.", "etiqueta": "negativa"}
+{"texto": "Correcto, sin más. Cumple lo que promete.", "etiqueta": "neutra"}
+{"texto": "Me cobraron dos veces y aún espero el reembolso.", "etiqueta": "negativa"}
+{"texto": "Muy buena atención en la tienda de Valencia, repetiré.", "etiqueta": "positiva"}
+{"texto": "El producto está bien, pero el envío tardó tres semanas.", "etiqueta": "neutra"}
