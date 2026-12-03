@@ -8,7 +8,8 @@
      .ea-alza             entrada única al montar solo con transform (para lo que está en la primera pantalla y puede ser el LCP)
      .ea-check            casilla «hecho» con el check que se dibuja (en la etiqueta: <label class="ck ea-check"><input type=checkbox>…)
      .ea-destacada        borde con luz cian para la tarjeta que importa ahora (Reanudar, la ruta elegida…)
-   Transición entre vistas: View Transitions API (App.svelte) con el grupo «vista»; si no la hay, .ea-vista-entra.
+   Transición entre vistas: View Transitions API (App.svelte), fundido de la raíz (la cabecera no cambia, así que solo se
+   nota en la vista); si no la hay, o la vista tarda y sale el esqueleto, .ea-vista-entra.
    ========================================================================== */
 
 /* ---------- revelar al hacer scroll ---------- */
@@ -16,14 +17,15 @@
 .ea-rv.ea-rv-in{opacity:1;transform:none;transition:opacity var(--t-enter) var(--ease-rise),transform var(--t-enter) var(--ease-rise);transition-delay:calc(var(--rv-i,0) * var(--stagger))}
 
 /* ---------- entradas al montar ---------- */
-.ea-sube{animation:ea-sube var(--t-enter) var(--ease-rise) both;animation-delay:calc(var(--rv-i,0) * var(--stagger))}
-.ea-alza{animation:ea-alza var(--t-enter) var(--ease-rise) both;animation-delay:calc(var(--rv-i,0) * var(--stagger))}
+.ea-sube{animation:ea-sube var(--t-enter) var(--ease-rise) backwards;animation-delay:calc(var(--rv-i,0) * var(--stagger))}
+.ea-alza{animation:ea-alza var(--t-enter) var(--ease-rise) backwards;animation-delay:calc(var(--rv-i,0) * var(--stagger))}
 @keyframes ea-sube{from{opacity:0;transform:translate3d(0,var(--rise),0)}}
 @keyframes ea-alza{from{transform:translate3d(0,calc(var(--rise) * .6),0)}}
 
 /* ---------- cifras que cuentan ---------- */
-.ea-cuenta{position:relative;color:transparent!important;-webkit-text-fill-color:transparent}
-.ea-cuenta::after{content:attr(data-cuenta);position:absolute;inset:0;color:var(--cc);-webkit-text-fill-color:var(--cc);white-space:nowrap;pointer-events:none}
+/* el texto real se vuelve transparente con text-fill-color (no toca color: ::after lo hereda tal cual) */
+.ea-cuenta{position:relative;-webkit-text-fill-color:transparent}
+.ea-cuenta::after{content:attr(data-cuenta);position:absolute;inset:0;-webkit-text-fill-color:currentColor;white-space:nowrap;pointer-events:none}
 
 /* ---------- brillo que sigue al puntero ---------- */
 .ea-brillo{isolation:isolate}
@@ -51,14 +53,12 @@
 
 /* ---------- transición entre vistas ---------- */
 ::view-transition{pointer-events:none}
-::view-transition-group(root){animation:none}
-::view-transition-old(root),::view-transition-new(root){animation:none}
-::view-transition-group(vista){animation-duration:.32s;animation-timing-function:var(--ease-out)}
-::view-transition-old(vista){animation:ea-vt-sale .16s ease-in both}
-::view-transition-new(vista){animation:ea-vt-entra .34s var(--ease-rise) .04s both}
+::view-transition-old(root){animation:ea-vt-sale .18s ease-in both}
+::view-transition-new(root){animation:ea-vt-funde .32s var(--ease-out) .06s both}
 @keyframes ea-vt-sale{to{opacity:0}}
+@keyframes ea-vt-funde{from{opacity:0}}
 @keyframes ea-vt-entra{from{opacity:0;transform:translate3d(0,10px,0)}}
-.ea-vista-entra{animation:ea-vt-entra .3s var(--ease-rise) both}
+.ea-vista-entra{animation:ea-vt-entra .3s var(--ease-rise) backwards}
 
 /* ---------- movimiento reducido, impresión y colores forzados ---------- */
 @media (prefers-reduced-motion:reduce){
@@ -66,11 +66,11 @@
  .ea-brillo::before{display:none}
  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
-@media print{.ea-rv,.ea-sube,.ea-alza{opacity:1!important;transform:none!important;animation:none!important}.ea-cuenta{color:inherit!important;-webkit-text-fill-color:currentColor}.ea-cuenta::after{display:none}}
+@media print{.ea-rv,.ea-sube,.ea-alza{opacity:1!important;transform:none!important;animation:none!important}.ea-cuenta{-webkit-text-fill-color:currentColor}.ea-cuenta::after{display:none}}
 @media (forced-colors:active){
  .ea-brillo::before{display:none}
  .ea-destacada{box-shadow:none;outline:2px solid Highlight}
  .ea-check input{appearance:auto;-webkit-appearance:auto;width:22px;height:22px}
  .ea-check svg{display:none}
- .ea-cuenta{color:CanvasText!important;-webkit-text-fill-color:CanvasText}.ea-cuenta::after{display:none}
+ .ea-cuenta{-webkit-text-fill-color:CanvasText}.ea-cuenta::after{display:none}
 }

@@ -16,6 +16,9 @@
   import Recursos from '../components/curso/Recursos.svelte';
   import Icono from '../components/curso/Icono.svelte';
   import {hS, nMods, calificadosTxt} from '../components/curso/util.js';
+  import FondoVivo from '../components/ui/FondoVivo.svelte';
+  import Palabras from '../components/ui/Palabras.svelte';
+  import {contar} from '../components/ui/movimiento.js';
   let {ruta} = $props();
 
   const mi = $derived(ruta.mi);
@@ -44,19 +47,20 @@
 </script>
 
 <section class="band on-dark cab" class:ok={c.sup}>
-  <div class="wrap">
+  <FondoVivo tono="compacto" red={false} />
+  <div class="wrap in">
     <nav class="miga" aria-label="Miga de pan"><a href="#plan">Programa</a><span aria-hidden="true">›</span><span>Curso {mi + 1} de {N}</span></nav>
     <div class="g">
       <div class="t">
         <p class="kicker">Curso {mi + 1} · {c.st.nivel} · unas {hS(cu.horasCurso(mi))} · {nMods(mi)} módulos</p>
-        <h1>{@html m.title}</h1>
+        <h1>{#if /[<&]/.test(m.title)}{@html m.title}{:else}<Palabras texto={m.title} />{/if}</h1>
         <p class="lead2">{@html m.lead}</p>
       </div>
       <div class="p">
         {#if c.inR}
           <div class="pr">
             <Meter value={c.pct} label="Progreso del curso" size="md" />
-            <span class="pct">{c.pct} %</span>
+            <span class="pct" use:contar={c.pct}>{c.pct} %</span>
           </div>
           <p class="est">
             {#if c.sup}<Badge tone="ok">Curso completado</Badge>{:else}{calificadosTxt(c)}{/if}
@@ -98,8 +102,11 @@
 </nav>
 
 <style>
-  .cab{background:radial-gradient(90% 160% at 92% -20%,color-mix(in srgb,#0066FF 26%,transparent),transparent 62%),var(--grid),var(--band);border-bottom:1px solid color-mix(in srgb,#00D9FF 18%,transparent);color:#fff;padding-block:clamp(20px,3vw,36px) clamp(20px,3vw,32px);position:relative;overflow:hidden}
-  .cab::after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:var(--grad)}
+  .cab{background:var(--band);border-bottom:1px solid color-mix(in srgb,#00D9FF 18%,transparent);color:#fff;padding-block:clamp(20px,3vw,36px) clamp(20px,3vw,32px);position:relative;overflow:hidden}
+  .cab::after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:var(--grad);transform-origin:left;animation:traza 1.4s var(--ease-rise) .2s backwards}
+  @keyframes traza{from{transform:scaleX(0)}}
+  @media (prefers-reduced-motion:reduce){.cab::after{animation:none}}
+  .in{position:relative}
   .miga{display:flex;flex-wrap:wrap;gap:6px;font-size:var(--fs-xs);color:var(--muted)}
   .miga a{color:#fff}
   .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:var(--sp-4) var(--sp-7);align-items:end;margin-top:var(--sp-3)}

@@ -8,6 +8,7 @@
    Acciones:
      use:revelar                 la pieza (o sus hijos, escalonados) sube y aparece al entrar en pantalla.
      use:revelar={{hijos: 'li'}} escalona los hijos que casan con el selector (60 ms entre uno y otro, hasta 8 pasos).
+     use:revelar={{hijos: 'li', inverso: true}} escalona del último al primero (una pila que se construye desde abajo).
      use:contar                  la primera cifra del texto cuenta desde 0 al entrar en pantalla (y desde el valor anterior
                                  si cambia: pásale el valor, use:contar={valor}). Admite «72», «1.234», «3,5», «−47», «3/8».
      use:brillo={activo?}        luz suave que sigue al puntero sobre una tarjeta (variables --mx/--my; CSS en movimiento.css).
@@ -17,72 +18,91 @@
 
 export const quieto = () => typeof window === 'undefined' || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* un observador compartido por umbral: barato con cientos de piezas */
+/* Nada de getBoundingClientRect al montar (forzaría maquetaciones en cadena mientras se construye la vista y retrasaría el
+   primer pintado): el primer aviso de IntersectionObserver dice si la pieza ya se ve. */
 const OBS = new Map();
-const observar = (node, fn, margen = '0px 0px -8% 0px') => {
+const observar = (node, fn, margen = '0px') => {
   let o = OBS.get(margen);
   if (!o) {
-    const cbs = new WeakMap();
-    o = {cbs, io: new IntersectionObserver(es => {for (const e of es) if (e.isIntersecting) {const f = cbs.get(e.target); if (f) {o.io.unobserve(e.target); cbs.delete(e.target); f()}}}, {rootMargin: margen})};
+    const cbs = new Map();
+    o = {cbs, io: new IntersectionObserver(es => {for (const e of es) {const f = cbs.get(e.target); if (f && f(e.isIntersecting, e) === true) {o.io.unobserve(e.target); cbs.delete(e.target)}}}, {rootMargin: margen})};
     OBS.set(margen, o);
   }
   o.cbs.set(node, fn); o.io.observe(node);
   return () => {o.io.unobserve(node); o.cbs.delete(node)};
 };
-const enPantalla = node => {const r = node.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && (r.width || r.height)};
 
 export function alAparecer(node, fn) {
   if (quieto()) {fn?.(); return}
-  if (enPantalla(node)) {requestAnimationFrame(() => fn?.()); return}
-  const off = observar(node, () => fn?.(), '0px');
+  const off = observar(node, dentro => {if (!dentro) return false; fn?.(); return true});
   return {destroy: off};
 }
 
 export function revelar(node, opts = {}) {
-  if (quieto() || enPantalla(node)) return;
+  if (quieto()) return;
   const piezas = opts.hijos ? [...node.querySelectorAll(opts.hijos)] : [node];
+  if (opts.inverso) piezas.reverse();
   if (!piezas.length) return;
-  piezas.forEach((p, i) => {p.classList.add('ea-rv'); p.style.setProperty('--rv-i', Math.min(i, 8))});
-  let t = 0;
-  const off = observar(node, () => {
-    piezas.forEach(p => p.classList.add('ea-rv-in'));
-    /* al terminar se quitan las clases: no estorban a los efectos al pasar el puntero */
-    t = setTimeout(() => piezas.forEach(p => {p.classList.remove('ea-rv', 'ea-rv-in'); p.style.removeProperty('--rv-i')}), 1400);
-  });
-  return {destroy() {off(); clearTimeout(t)}};
+  const visto = new WeakSet(), ts = [];
+  /* un observador por grupo: las piezas que entran a la vez se escalonan entre sí (60 ms, hasta 8 pasos) */
+  const io = new IntersectionObserver(es => {
+    const entran = [];
+    for (const e of es) {
+      const p = e.target;
+      if (!visto.has(p)) {
+        visto.add(p);
+        /* primer aviso: lo que ya se ve se queda quieto (se pinta ya); lo de abajo se esconde (fuera de pantalla, no se nota) */
+        if (e.isIntersecting) {io.unobserve(p); continue}
+        p.classList.add('ea-rv'); continue;
+      }
+      if (e.isIntersecting) entran.push(p);
+    }
+    entran.sort((a, b) => piezas.indexOf(a) - piezas.indexOf(b)).forEach((p, k) => {
+      io.unobserve(p);
+      p.style.setProperty('--rv-i', Math.min(k, 8));
+      p.classList.add('ea-rv-in');
+      /* al terminar se quitan las clases: no estorban a los efectos al pasar el puntero */
+      ts.push(setTimeout(() => {p.classList.remove('ea-rv', 'ea-rv-in'); p.style.removeProperty('--rv-i')}, 1300));
+    });
+  }, {rootMargin: '0px 0px -6% 0px'});
+  piezas.forEach(p => io.observe(p));
+  return {destroy() {io.disconnect(); ts.forEach(clearTimeout)}};
 }
 
-/* cifras: el texto real no cambia (lectores de pantalla y pruebas leen el valor final); se pinta encima, con ::after */
-const NUM = /[−-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[−-]?\d+(?:,\d+)?/;
+/* cifras: el texto real no cambia (lectores de pantalla y pruebas leen el valor final); se pinta encima, con ::after.
+   Desde el primer pintado la cifra muestra su punto de partida (0) y cuenta cuando se ve. */
+const NUM = /[\u2212-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[\u2212-]?\d+(?:,\d+)?/;
 const leer = s => {
   const m = String(s).match(NUM); if (!m) return null;
   const t = m[0], dec = (t.split(',')[1] || '').length;
-  return {pre: s.slice(0, m.index), post: s.slice(m.index + t.length), n: +t.replace(/−/, '-').replace(/\./g, '').replace(',', '.'), dec, grupos: t.includes('.')};
+  return {pre: s.slice(0, m.index), post: s.slice(m.index + t.length), n: +t.replace(/\u2212/, '-').replace(/\./g, '').replace(',', '.'), dec, grupos: t.includes('.')};
 };
 export function contar(node, _valor) {
-  let raf = 0, previo = null, visto = false, off;
-  const pinta = (desde) => {
+  if (quieto()) return;
+  let raf = 0, previo = null, visto = false;
+  const texto = (p, v) => p.pre + new Intl.NumberFormat('es-ES', {minimumFractionDigits: p.dec, maximumFractionDigits: p.dec, useGrouping: p.grupos ? 'always' : false}).format(v).replace(/^-/, '\u2212') + p.post;
+  const pinta = desde => {
     cancelAnimationFrame(raf);
-    const p = leer(node.textContent); if (!p || quieto() || document.hidden) {node.classList.remove('ea-cuenta'); return}
-    const a = desde ?? 0; if (a === p.n) return;
-    const fmt = new Intl.NumberFormat('es-ES', {minimumFractionDigits: p.dec, maximumFractionDigits: p.dec, useGrouping: p.grupos ? 'always' : false});
-    const dur = Math.min(1400, 700 + Math.abs(p.n - a) * 6), t0 = performance.now();
-    node.style.setProperty('--cc', getComputedStyle(node).color);
-    node.classList.add('ea-cuenta');
+    const p = leer(node.textContent);
+    if (!p || document.hidden || desde === p.n) {node.classList.remove('ea-cuenta'); return}
+    const dur = Math.min(1400, 700 + Math.abs(p.n - desde) * 6);
+    let t0 = 0;
+    node.dataset.cuenta = texto(p, desde); node.classList.add('ea-cuenta');
     const paso = now => {
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = a + (p.n - a) * e;
-      node.dataset.cuenta = p.pre + fmt.format(v).replace(/^-/, '−') + p.post;
+      t0 ||= now;
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      node.dataset.cuenta = texto(p, desde + (p.n - desde) * e);
       if (k < 1) raf = requestAnimationFrame(paso); else node.classList.remove('ea-cuenta');
     };
     raf = requestAnimationFrame(paso);
   };
-  previo = leer(node.textContent)?.n ?? null;
-  if (!quieto()) {
-    if (enPantalla(node)) {visto = true; pinta(0)} else off = observar(node, () => {visto = true; pinta(0)}, '0px');
-  }
+  const p0 = leer(node.textContent);
+  previo = p0?.n ?? null;
+  if (p0 && p0.n !== 0) {node.dataset.cuenta = texto(p0, 0); node.classList.add('ea-cuenta')}
+  const off = observar(node, dentro => {if (!dentro) return false; visto = true; pinta(0); return true});
   return {
     update() {queueMicrotask(() => {const ant = previo; previo = leer(node.textContent)?.n ?? null; if (visto && ant != null && previo != null && ant !== previo) pinta(ant)})},
-    destroy() {cancelAnimationFrame(raf); off?.()}
+    destroy() {cancelAnimationFrame(raf); off()}
   };
 }
 

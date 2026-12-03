@@ -1,4 +1,4 @@
-<!-- Titular que entra palabra a palabra: cada palabra sube desde abajo y se enfoca (desenfoque → nítido), escalonadas.
+<!-- Titular que entra palabra a palabra: cada palabra sube desde abajo y aparece, escalonadas.
      Va DENTRO del h1/h2 (<h1><Palabras texto="…" /></h1>): el texto real y su nombre accesible no cambian (los espacios
      entre palabras son texto normal). Con movimiento reducido o en impresión, el titular está quieto desde el principio.
      Props: texto (solo texto, sin HTML), retraso (ms antes de la primera palabra, 0), paso (ms entre palabras, 45). -->
@@ -11,7 +11,7 @@
 
 <style>
   .pw{display:inline-block;animation:pw .9s var(--ease-rise) both}
-  @keyframes pw{from{opacity:0;transform:translate3d(0,.42em,0);filter:blur(5px)}}
+  @keyframes pw{from{opacity:0;transform:translate3d(0,.42em,0)}}
   @media (prefers-reduced-motion:reduce){.pw{animation:none}}
   @media print{.pw{animation:none}}
 </style>

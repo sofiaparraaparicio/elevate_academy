@@ -1,0 +1,18 @@
+# Integración continua: instala las versiones fijadas y ejecuta las pruebas en una máquina limpia.
+# Las pruebas usan el respaldo TF-IDF y el generador simulado: no descargan modelos ni necesitan clave.
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest
+      - run: python evals/evaluar.py   # métricas de esta versión, sin clave (generador simulado)

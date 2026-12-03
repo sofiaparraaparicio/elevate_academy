@@ -1,0 +1,2 @@
+# Embeddings reales (opcional; descarga unos 470 MB la primera vez). Sin esto, se usa el respaldo TF-IDF.
+sentence-transformers==6.3.0

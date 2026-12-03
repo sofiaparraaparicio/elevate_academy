@@ -10,6 +10,9 @@
   import Stat from '../ui/Stat.svelte';
   import IconoElemento from './IconoElemento.svelte';
   import Isotipo from '../Isotipo.svelte';
+  import FondoVivo from '../ui/FondoVivo.svelte';
+  import Palabras from '../ui/Palabras.svelte';
+  import {brillo} from '../ui/movimiento.js';
   import {tipoDe, semanaDelPlan, moduloPendiente, nombreModulo, fechaCorta} from './util.js';
 
   const M = datos.M;
@@ -27,10 +30,11 @@
 </script>
 
 <section class="band hola on-dark" aria-labelledby="hola-t">
+  <FondoVivo red={false} />
   <div class="wrap grid">
     <div class="main">
       <p class="kicker">Hola de nuevo · Semana {semana} de tu plan</p>
-      <h1 id="hola-t">{c && c.started ? 'Sigue donde lo dejaste' : c ? 'Tu siguiente paso' : 'Ruta completada'}</h1>
+      <h1 id="hola-t"><Palabras texto={c && c.started ? 'Sigue donde lo dejaste' : c ? 'Tu siguiente paso' : 'Ruta completada'} /></h1>
       {#if md && md.faltan > 0}
         <p class="sub">
           {#if md.pasada}
@@ -42,7 +46,7 @@
       {/if}
 
       {#if c && e}
-        <article class="resume" aria-labelledby="res-t">
+        <article class="resume" aria-labelledby="res-t" use:brillo>
           <span class="ic" aria-hidden="true"><IconoElemento tipo={e.type} size={22} /></span>
           <div class="rb">
             <p class="meta">Curso {ci + 1} · {md?.md.final ? 'Evaluación final' : `Módulo ${md?.n}`} · {tipoDe(e)} · {e.min} min</p>
@@ -84,8 +88,7 @@
 </section>
 
 <style>
-  .hola{background:var(--band) var(--grid);position:relative;overflow:hidden;--ink-2:#d5deea;color:var(--ink)}
-  .hola::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 90% at 100% 0%,color-mix(in srgb,#0066FF 34%,transparent),transparent 70%);pointer-events:none}
+  .hola{background:var(--band);position:relative;overflow:hidden;--ink-2:#d5deea;color:var(--ink)}
   .grid{position:relative;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
   .kicker{color:#7fd8ff}
   h1{font-size:var(--fs-3xl);margin-top:8px;color:#fff}
@@ -93,8 +96,12 @@
   .lnk{all:unset;cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:3px}
   .lnk:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:2px}
   .resume{margin-top:var(--sp-5);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px 20px;align-items:center;padding:clamp(16px,2.2vw,24px);
-    border-radius:var(--r-l);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
-    animation:sube var(--t-slow) var(--ease-out) both}
+    position:relative;border-radius:var(--r-l);background:color-mix(in srgb,#0f1a2d 80%,transparent);border:1px solid color-mix(in srgb,#00D9FF 30%,rgba(255,255,255,.12));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 4px color-mix(in srgb,#00D9FF 5%,transparent),0 24px 60px -28px color-mix(in srgb,#00D9FF 45%,transparent);
+    overflow:hidden}
+  /* primera pantalla: la tarjeta se pinta ya, sin moverse; solo una luz recorre su borde superior al llegar */
+  .resume::after{content:"";position:absolute;left:0;top:0;width:45%;height:1px;background:linear-gradient(90deg,transparent,#00D9FF,transparent);pointer-events:none;animation:luz 2.4s var(--ease-out) .3s backwards;transform:translateX(60%)}
+  @keyframes luz{from{transform:translateX(-100%)}}
   .resume.done{grid-template-columns:minmax(0,1fr) auto}
   .ic{display:grid;place-items:center;width:48px;height:48px;border-radius:var(--r-m);background:rgba(0,217,255,.12);color:#00D9FF;align-self:start}
   .meta{font:700 var(--fs-xs)/1.35 var(--font-text);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -106,7 +113,7 @@
   .arr{margin-left:6px;font-weight:700;transition:transform var(--t-fast) var(--ease)}
   .ra:hover .arr{transform:translateX(3px)}
   .otros{margin-top:12px;font-size:var(--fs-sm);color:var(--muted)}
-  .side{border-left:1px solid var(--rule);padding-left:clamp(20px,3vw,40px)}
+  .side{border-left:1px solid var(--rule);padding-left:clamp(20px,3vw,40px);animation:sube var(--t-enter) var(--ease-rise) .3s backwards}
   .ring-row{display:flex;align-items:center;gap:20px}
   .ring-row :global(.stat .s){color:var(--muted)}
   .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:var(--sp-5) 0 0;border-top:1px solid var(--rule)}
@@ -117,7 +124,8 @@
   .tres :global(.l){font-weight:500;color:var(--muted);font-size:var(--fs-xs)}
   .eta{margin-top:var(--sp-4);font-size:var(--fs-sm);color:var(--muted)}
   .eta b{color:var(--ink)}
-  @keyframes sube{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes sube{from{opacity:0;transform:translateY(var(--rise))}}
+  @media (prefers-reduced-motion:reduce){.resume::after,.side{animation:none}}
   @media (max-width:1100px){
     .grid{grid-template-columns:1fr}
     .side{border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:var(--sp-5);display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 32px;align-items:center}

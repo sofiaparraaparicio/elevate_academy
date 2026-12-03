@@ -44,7 +44,7 @@
   $effect(() => {e; oculta = false});
 </script>
 
-{#snippet ico(d, cls = '')}<svg class="i {cls}" viewBox="0 0 24 24" aria-hidden="true"><path {d} /></svg>{/snippet}
+{#snippet ico(d, cls = '')}<svg class="i {cls}" viewBox="0 0 24 24" aria-hidden="true"><path {d} pathLength={cls === 'chk' ? 1 : undefined} /></svg>{/snippet}
 
 <nav class="barra" class:oculta class:intento={!!pl.intento} bind:this={nav} aria-label="Navegación entre elementos" onfocusin={() => (oculta = false)}>
   {#if e.type === 'lectura'}<i class="leido" style="width:{Math.round(pl.leido * 1000) / 10}%" aria-hidden="true"></i>{/if}
@@ -104,7 +104,15 @@
     padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
     transition:transform var(--t-med) var(--ease-out);box-shadow:0 -8px 24px -18px rgba(11,19,32,.35)}
   .barra.oculta{transform:translateY(calc(100% + 2px))}
-  .leido{position:absolute;left:0;top:-1px;height:2px;background:var(--data-fill);transition:width var(--t-fast) linear}
+  .leido{position:absolute;left:0;top:-1px;height:2px;background:linear-gradient(90deg,#0066FF,#00D9FF);transition:width var(--t-fast) linear}
+  /* punta luminosa: la barra de lectura está viva */
+  .leido::after{content:"";position:absolute;right:-3px;top:-2px;width:6px;height:6px;border-radius:50%;background:#00D9FF;box-shadow:0 0 10px 2px color-mix(in srgb,#00D9FF 70%,transparent)}
+  /* «Completado»: el check se dibuja y el botón da un pequeño salto */
+  .barra :global(.b-marca[aria-pressed=true]){animation:marca .4s var(--ease-press)}
+  .barra :global(.b-marca[aria-pressed=true] .chk path){stroke-dasharray:1;animation:trazo .45s var(--ease-out) .05s backwards}
+  @keyframes marca{50%{transform:scale(1.05)}}
+  @keyframes trazo{from{stroke-dashoffset:1}}
+  @media (prefers-reduced-motion:reduce){.barra :global(.b-marca[aria-pressed=true]),.barra :global(.b-marca[aria-pressed=true] .chk path){animation:none}}
   .fila{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;max-width:calc(760px + 2 * var(--gut));margin-inline:auto}
   .centro{flex:1 1 auto;display:flex;justify-content:center;min-width:0}
   .hueco{width:40px;flex:none}

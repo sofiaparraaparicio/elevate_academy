@@ -3,7 +3,7 @@
      Ciclo de cada navegación: esqueleto → import() de la vista → load(ruta) opcional → pintar → título, foco en el h1 y
      posición (la guardada al volver atrás, el ancla pedida o arriba).
      Transición entre vistas: si el navegador tiene View Transitions y no se pide movimiento reducido, el cambio de vista va
-     dentro de document.startViewTransition (la vista vieja se funde y la nueva sube; grupo «vista», CSS en movimiento.css).
+     dentro de document.startViewTransition (fundido de la raíz: la cabecera no cambia; CSS en movimiento.css).
      Mientras se carga la vista nueva sigue la vieja (aria-busy=true) y, si tarda más de 180 ms, sale el esqueleto y la vista
      llega con un fundido CSS (.ea-vista-entra). La primera vista no se anima (no retrasa el LCP). -->
 <script>
@@ -116,7 +116,7 @@
 <style>
   .skip{position:absolute;left:-999px;top:8px;z-index:99;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:var(--r-m);font-weight:700}
   .skip:focus{left:12px}
-  main{display:block;min-height:calc(100vh - var(--nav-h));outline:none;view-transition-name:vista}
+  main{display:block;min-height:calc(100vh - var(--nav-h));outline:none}
   main.focus{min-height:calc(100vh - 48px)}
   .warn{background:var(--warn-bg);color:var(--ink);border-bottom:1px solid var(--warn);padding:12px var(--gut);font-size:var(--fs-sm)}
   .pill{position:fixed;right:16px;bottom:16px;z-index:50;margin:0;padding:8px 14px;border-radius:var(--r-pill);background:var(--card-2);color:var(--ink);border:1px solid var(--rule-strong);box-shadow:var(--elev-2);font-size:var(--fs-xs);font-weight:600}

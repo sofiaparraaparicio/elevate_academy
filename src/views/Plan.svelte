@@ -18,6 +18,9 @@
   import Rutas from '../components/curso/Rutas.svelte';
   import Calendario from '../components/curso/Calendario.svelte';
   import {hS} from '../components/curso/util.js';
+  import FondoVivo from '../components/ui/FondoVivo.svelte';
+  import Palabras from '../components/ui/Palabras.svelte';
+  import {revelar} from '../components/ui/movimiento.js';
   let {ruta} = $props();
 
   const E = datos.EST && datos.EST.programa ? datos.EST.programa : {};
@@ -51,9 +54,10 @@
 
 <!-- cabecera compacta -->
 <section class="band on-dark cab">
-  <div class="wrap">
+  <FondoVivo isotipo />
+  <div class="wrap in">
     <p class="kicker">Programa · {datos.M.length} cursos</p>
-    <h1>{titulo}</h1>
+    <h1><Palabras texto={titulo} /></h1>
     {#if sub}<p class="sub">{sub}</p>{/if}
     <dl class="hechos">
       <div><dt>Nivel</dt><dd>De principiante a avanzado</dd></div>
@@ -63,7 +67,7 @@
     </dl>
     {#if hab.length}
       <div class="hab"><h2 class="sr">Habilidades que obtendrás</h2>
-        <ul aria-label="Habilidades que obtendrás">{#each hab as h}<li>{h}</li>{/each}</ul>
+        <ul aria-label="Habilidades que obtendrás">{#each hab as h, i}<li class="ea-sube" style="--rv-i:{Math.min(i, 12) + 4}">{h}</li>{/each}</ul>
       </div>
     {/if}
   </div>
@@ -73,7 +77,7 @@
 <section class="band" aria-labelledby="cursosT">
   <div class="wrap">
     <div class="sec-h"><h2 id="cursosT">Los {datos.M.length} cursos</h2><span class="fine">{enRuta.length} en tu ruta · {R.name}</span></div>
-    <ol class="cursos">
+    <ol class="cursos" use:revelar={{hijos: ':scope > li'}}>
       {#each datos.M as m, i (m.id)}<FilaCurso mi={i} activo={i === activo} />{/each}
     </ol>
     <p class="fine pie">Cada curso se completa al aprobar sus elementos calificados: los cuestionarios de cada módulo, el examen final y el proyecto. Las lecturas, los laboratorios y los recursos externos marcan tu progreso.</p>
@@ -117,7 +121,7 @@
 <section class="band alt" aria-labelledby="metT">
   <div class="wrap">
     <div class="sec-h"><h2 id="metT">Cómo se estudia: el método ELEVATE</h2><a href="#inicio/semana">Tu semana, en Inicio</a></div>
-    <ol class="metodo">
+    <ol class="metodo" use:revelar={{hijos: ':scope > li'}}>
       {#each metodo as [t, d], k}<li><span class="paso num-f" aria-hidden="true">{k + 1}</span><b>{t}</b><span>{d}</span></li>{/each}
     </ol>
     <p class="noguilt">¿Una semana sin estudiar? Es parte del proceso. Vuelve al mínimo, reajusta tus fechas y sigue: tu racha tiene un comodín y las semanas cumplidas no se pierden.</p>
@@ -154,7 +158,8 @@
 </section>
 
 <style>
-  .cab{background:radial-gradient(90% 160% at 92% -20%,color-mix(in srgb,#0066FF 26%,transparent),transparent 62%),var(--grid),var(--band);border-bottom:1px solid color-mix(in srgb,#00D9FF 18%,transparent);color:#fff;padding-block:clamp(28px,4vw,48px)}
+  .cab{position:relative;overflow:hidden;background:var(--band);border-bottom:1px solid color-mix(in srgb,#00D9FF 18%,transparent);color:#fff;padding-block:clamp(28px,4vw,48px)}
+  .in{position:relative}
   .cab .kicker{color:var(--cyan)}
   .cab h1{color:#fff;margin-top:6px;font-size:var(--fs-3xl)}
   .sub{margin-top:10px;max-width:72ch;color:#cbd5e1;font-size:var(--fs-md)}
@@ -163,8 +168,9 @@
   .hechos dd{margin:2px 0 0;font-weight:600;color:#fff}
   .hechos .sec{font-weight:400;color:var(--muted)}
   .hab ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:var(--sp-4) 0 0;padding:0}
-  .hab li{white-space:nowrap}
-  .hab li{padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--rule);font-size:var(--fs-xs);color:#dbe4f0}
+  .hab li{white-space:nowrap;flex:none}
+  .hab li{padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--rule);font-size:var(--fs-xs);color:#dbe4f0;background:color-mix(in srgb,#0B1320 60%,transparent);transition:border-color var(--t-fast),color var(--t-fast)}
+  .hab li:hover{border-color:color-mix(in srgb,#00D9FF 60%,transparent);color:#fff}
   .cursos{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:var(--r-l);overflow:hidden;background:var(--card);box-shadow:var(--elev-1)}
   .cursos :global(li:last-child){border-bottom:0}
   .pie{margin-top:var(--sp-4);max-width:80ch}

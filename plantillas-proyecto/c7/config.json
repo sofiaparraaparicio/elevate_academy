@@ -1,0 +1,14 @@
+{
+  "version_prompt": "sistema_v1",
+  "modelo": "claude-opus-5-5",
+  "esfuerzo": "low",
+  "embeddings": "auto",
+  "modelo_embeddings": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "max_palabras": 40,
+  "solape": 10,
+  "k": 4,
+  "candidatos": 20,
+  "umbral": "calibrar",
+  "dominios_permitidos": ["ruedasrapidas.es"],
+  "max_coste_usd_por_ejecucion": 1.0
+}

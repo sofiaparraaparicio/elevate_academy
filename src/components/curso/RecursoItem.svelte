@@ -20,7 +20,7 @@
 </script>
 
 <li class="it" class:hecho class:kn id="i-{it.id}">
-  <label class="ck"><input type="checkbox" checked={hecho} onchange={marcar} /><span class="sr">Marcar «{it.title}» como hecho{ps ? ' entero' : ''}</span></label>
+  <label class="ck ea-check"><input type="checkbox" checked={hecho} onchange={marcar} /><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" /></svg><span class="sr">Marcar «{it.title}» como hecho{ps ? ' entero' : ''}</span></label>
   <div class="c">
     <h4 class="t" id="it-{it.id}">{#if it.url}<a href={it.url} target="_blank" rel="noopener">{it.title}<span class="sr"> (se abre en otra pestaña)</span></a>{:else}{it.title}{/if}</h4>
     <p class="tags">

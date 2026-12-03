@@ -31,6 +31,7 @@
 </script>
 
 <script>
+  import {untrack} from 'svelte';
   import {A, apuntes, cu} from '../lib/store.svelte.js';
   import Lectura from '../components/player/Lectura.svelte';
   import Skeleton from '../components/ui/Skeleton.svelte';
@@ -38,6 +39,16 @@
   import {IC, icoKey, vecinos, posEnModulo, modNombre, titulo} from '../components/player/nucleo.js';
   import {etype} from '../lib/curso.js';
   import {dur, strip} from '../lib/util.js';
+
+  /* movimiento mínimo (el reproductor es para leer): al pasar de elemento, el nuevo sube un poco y aparece (Web Animations,
+     sin tocar el DOM); el primero no se anima (es el LCP). Con movimiento reducido, nada. */
+  let art = $state(), primero = true;
+  $effect(() => {
+    e;
+    if (primero) {primero = false; return}
+    const a = untrack(() => art);
+    if (a && !matchMedia('(prefers-reduced-motion: reduce)').matches) a.animate([{opacity: 0, transform: 'translate3d(0,12px,0)'}, {opacity: 1, transform: 'none'}], {duration: 360, easing: 'cubic-bezier(.22,1,.36,1)'});
+  });
 
   let {ruta} = $props();
   /* la vista se monta de nuevo al cambiar de curso (clave «player:N»): mi no cambia dentro */
@@ -116,12 +127,12 @@
     </aside>
   {/if}
   <div class="col">
-    <article class="el" aria-labelledby="el-t">
+    <article class="el" aria-labelledby="el-t" bind:this={art}>
       <header class="cab">
         <p class="kicker">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={IC[icoKey(e)]} /></svg>
           <span>{kicker}</span>
-          {#if hecho}<span class="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={IC.check} /></svg>{e.type === 'quiz' || e.type === 'examen' || e.type === 'proyecto' ? 'Aprobado' : 'Completado'}</span>{/if}
+          {#if hecho}<span class="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={IC.check} pathLength="1" /></svg>{e.type === 'quiz' || e.type === 'examen' || e.type === 'proyecto' ? 'Aprobado' : 'Completado'}</span>{/if}
         </p>
         <h1 id="el-t">{#if e.type === 'lectura'}{@html e.T.t.t}{:else}{t}{/if}</h1>
         {#if e.type === 'practica'}<p class="sub">Sobre la lectura «{strip(e.T.t.t)}». Sin nota: sirve para comprobar que lo has entendido.</p>{/if}
@@ -156,6 +167,11 @@
   .ic{width:18px;height:18px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .ok{display:inline-flex;align-items:center;gap:4px;margin-left:10px;color:var(--ok);letter-spacing:.04em;white-space:nowrap}
   .ok svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .ok{animation:ok-sube .5s var(--ease-press) backwards}
+  .ok path{stroke-dasharray:1;animation:ok-trazo .45s var(--ease-out) .12s backwards}
+  @keyframes ok-sube{from{opacity:0;transform:translateY(6px) scale(.9)}}
+  @keyframes ok-trazo{from{stroke-dashoffset:1}}
+  @media (prefers-reduced-motion:reduce){.ok,.ok path{animation:none}}
   h1{font-size:var(--fs-2xl);line-height:var(--lh-snug);letter-spacing:-.015em;max-width:30ch;scroll-margin-top:64px}
   .sub{margin-top:var(--sp-3);color:var(--muted);max-width:62ch}
   .sk{display:grid;gap:var(--sp-5)}

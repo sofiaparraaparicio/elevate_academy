@@ -38,7 +38,7 @@
       {#each items as it (it.id)}
         {@const d = cu.isDone(it.id)}
         <li>
-          <label class="ck"><input type="checkbox" checked={d} onchange={ev => {A.markItem(it.id, ev.currentTarget.checked); say(ev.currentTarget.checked ? 'Marcado como hecho.' : 'Marcado como pendiente.')}} /><span class="sr">Marcar «{it.title}» como hecho</span></label>
+          <label class="ck ea-check"><input type="checkbox" checked={d} onchange={ev => {A.markItem(it.id, ev.currentTarget.checked); say(ev.currentTarget.checked ? 'Marcado como hecho.' : 'Marcado como pendiente.')}} /><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" /></svg><span class="sr">Marcar «{it.title}» como hecho</span></label>
           <div>
             {#if it.url}<a href={it.url} target="_blank" rel="noopener" class="t">{it.title}<span class="sr"> (se abre en otra pestaña)</span></a>{:else}<span class="t">{it.title}</span>{/if}
             <p class="fine">{it.by}{it.by ? ' · ' : ''}≈{NB}{fmt(it.h, 1)}{NB}h</p>

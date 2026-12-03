@@ -107,7 +107,7 @@
 </section>
 
 <style>
-  .hero{background:var(--band);position:relative;overflow:hidden;--ink-2:#d5deea}
+  .hero{background:var(--band);position:relative;overflow:hidden;--ink-2:#d5deea;--iso-top:clamp(12px,3vw,40px);--iso-right:clamp(24px,9vw,170px)}
   .grid{position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
   .kicker{color:#7fd8ff}
   h1{color:#fff;margin-top:10px;max-width:18ch}

@@ -4,6 +4,7 @@
 <script>
   import {datos, cu, elegirRuta} from '../../lib/store.svelte.js';
   import {datosRuta, hS} from './util.js';
+  import {revelar, brillo} from '../ui/movimiento.js';
   let {roles = []} = $props();
   const actual = $derived(cu.ROUTE().id);
   const rutas = $derived(datos.ROUTES.map(r => ({r, d: datosRuta(r), perfiles: roles.filter(x => x[4] === r.id)})));
@@ -16,10 +17,10 @@
   };
 </script>
 
-<div class="rutas">
+<div class="rutas" use:revelar={{hijos: ':scope > .ruta'}}>
   {#each rutas as {r, d, perfiles} (r.id)}
     {@const on = r.id === actual}
-    <article class="ruta" class:on aria-labelledby="ru-{r.id}">
+    <article class="ruta" class:on aria-labelledby="ru-{r.id}" use:brillo>
       <header>
         <h3 id="ru-{r.id}">{r.name}</h3>
         {#if on}<span class="tuya">Tu ruta</span>{/if}
@@ -56,8 +57,10 @@
 <style>
   .rutas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:var(--sp-4)}
   @media (max-width:640px){.rutas{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(84%,320px);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--gut));padding:4px var(--gut) 12px;scroll-padding-inline:var(--gut)}.ruta{scroll-snap-align:start}}
-  .ruta{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5);border:1px solid var(--rule);border-radius:var(--r-l);background:var(--card);box-shadow:var(--elev-1);transition:border-color var(--t-fast),box-shadow var(--t-fast)}
-  .ruta.on{border-color:var(--accent-fill);box-shadow:0 0 0 1px var(--accent-fill),var(--elev-1)}
+  .ruta{position:relative;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5);border:1px solid var(--rule);border-radius:var(--r-l);background:var(--card);box-shadow:var(--elev-1);transition:border-color var(--t-fast),box-shadow var(--t-med) var(--ease),transform var(--t-med) var(--ease)}
+  .ruta:hover{transform:translateY(-3px);box-shadow:var(--elev-2)}
+  .ruta.on{border-color:var(--accent-fill);box-shadow:0 0 0 1px var(--accent-fill),var(--glow)}
+  @media (prefers-reduced-motion:reduce){.ruta:hover{transform:none}}
   header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
   h3{font-size:var(--fs-lg);line-height:var(--lh-snug)}
   .tuya{font-size:var(--fs-xs);font-weight:700;color:var(--link);background:var(--sel-bg);padding:2px 8px;border-radius:var(--r-pill)}

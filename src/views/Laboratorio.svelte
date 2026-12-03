@@ -8,6 +8,7 @@
   import Ilustracion from '../components/referencia/Ilustracion.svelte';
   import Card from '../components/ui/Card.svelte';
   import Badge from '../components/ui/Badge.svelte';
+  import {revelar} from '../components/ui/movimiento.js';
   let {ruta} = $props();
   const labs = cu.labsSorted();
   const probados = $derived(labs.filter(([k]) => g('lab:' + k)).length);
@@ -24,7 +25,7 @@
       <h2 id="h-labs">Los diez laboratorios</h2>
       <p class="muted cnt" aria-live="polite">{probados ? `Has probado ${probados} de ${labs.length}` : 'Todavía no has probado ninguno: empieza por el primero'}</p>
     </div>
-    <ol class="rej">
+    <ol class="rej" use:revelar={{hijos: ':scope > li'}}>
       {#each labs as [k, [t, d, mi]]}
         <li>
           <Card interactive pad="md" class="lt">

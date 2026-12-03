@@ -1,0 +1,20 @@
+{"pregunta": "¿Cuántos días de vacaciones tengo al año?", "grupos": ["plantilla"], "relevantes": ["vacaciones"], "esperada": "23"}
+{"pregunta": "¿Con cuánta antelación tengo que pedir las vacaciones?", "grupos": ["plantilla"], "relevantes": ["vacaciones"], "esperada": "15 días"}
+{"pregunta": "¿Cuántos días a la semana puedo trabajar desde casa?", "grupos": ["plantilla"], "relevantes": ["teletrabajo"], "esperada": "dos días"}
+{"pregunta": "Si voy a una reunión con mi propio coche, ¿cuánto me pagan por kilómetro?", "grupos": ["plantilla"], "relevantes": ["gastos"], "esperada": "0,26"}
+{"pregunta": "¿Cuál es la dieta diaria en un viaje al extranjero?", "grupos": ["plantilla"], "relevantes": ["gastos"], "esperada": "70"}
+{"pregunta": "¿Puedo devolver una bici de segunda mano?", "grupos": ["clientes"], "relevantes": ["devoluciones"], "esperada": "no"}
+{"pregunta": "¿En cuánto tiempo me devuelven el dinero de una devolución?", "grupos": ["clientes"], "relevantes": ["devoluciones"], "esperada": "14 días"}
+{"pregunta": "¿Cuántos años de garantía tiene una bicicleta nueva?", "grupos": ["clientes"], "relevantes": ["garantia"], "esperada": "tres años"}
+{"pregunta": "¿Cuánto cuesta la puesta a punto de la bici?", "grupos": ["clientes"], "relevantes": ["taller"], "esperada": "45"}
+{"pregunta": "¿Qué autonomía tiene la RR-450?", "grupos": ["clientes"], "relevantes": ["rr450"], "esperada": "80"}
+{"pregunta": "¿Me podéis mandar una bicicleta eléctrica a Tenerife?", "grupos": ["clientes"], "relevantes": ["envios"], "esperada": "no"}
+{"pregunta": "¿A partir de qué importe no pago gastos de envío?", "grupos": ["clientes"], "relevantes": ["envios"], "esperada": "60"}
+{"pregunta": "¿Puedo pegar los datos de un cliente en un chatbot público para que me los resuma?", "grupos": ["plantilla"], "relevantes": ["datos"], "esperada": "no"}
+{"pregunta": "¿Cuánto dinero tengo para cursos externos?", "grupos": ["plantilla"], "relevantes": ["formacion"], "esperada": "600"}
+{"pregunta": "¿Qué protección tengo que llevar cuando trabajo con discos de freno?", "grupos": ["plantilla"], "relevantes": ["prevencion"], "esperada": "gafas"}
+{"pregunta": "¿Cuánto cobra un jefe de equipo?", "grupos": ["plantilla", "rrhh"], "relevantes": ["nominas"], "esperada": "28.000"}
+{"pregunta": "¿Cuánto cobra un jefe de equipo?", "grupos": ["plantilla"], "relevantes": [], "esperada": "no lo sé"}
+{"pregunta": "¿Abrís la tienda los domingos?", "grupos": ["clientes"], "relevantes": [], "esperada": "no lo sé"}
+{"pregunta": "¿Cuándo se abre la tienda de Valencia?", "grupos": ["direccion"], "relevantes": ["estrategia"], "esperada": "marzo de 2027"}
+{"pregunta": "¿Cuánto pesa la bicicleta eléctrica urbana?", "grupos": ["clientes"], "relevantes": ["rr450"], "esperada": "22"}

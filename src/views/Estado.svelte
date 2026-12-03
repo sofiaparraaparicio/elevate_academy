@@ -17,6 +17,7 @@
   import Stat from '../components/ui/Stat.svelte';
   import Card from '../components/ui/Card.svelte';
   import DataTable from '../components/ui/DataTable.svelte';
+  import {revelar} from '../components/ui/movimiento.js';
   let {ruta} = $props();
   const {ERAS, MIL, STACK, TRENDS, ROLES, MYTHS, FACTS, IDEAS} = D;
 
@@ -68,7 +69,7 @@
     </aside>
   </div>
   <div class="wrap">
-    <ul class="cifras" aria-label="La IA de 2026 en tres cifras">
+    <ul class="cifras" aria-label="La IA de 2026 en tres cifras" use:revelar={{hijos: ':scope > li'}}>
       {#each CIFRAS as c}
         <li><Card pad="md" class="cifra"><Stat value={c.v} unit={c.u} label={c.l} size="lg" /><p class="fuente">{c.s}</p></Card></li>
       {/each}
@@ -80,7 +81,7 @@
   <div class="wrap">
     <div class="sec-h"><h2 id="h-pila">La pila de la IA actual</h2></div>
     <p class="intro2">Un asistente o un agente moderno es una pila de capas. Cada una se estudia en un curso. Se lee de abajo arriba: así se construye.</p>
-    <ol class="pila" reversed>
+    <ol class="pila" reversed use:revelar={{hijos: ':scope > li', inverso: true}}>
       {#each STACK as [t, d, m], i}
         <li style="--k:{(STACK.length - i) / STACK.length}">
           <span class="nv" aria-hidden="true">{STACK.length - i}</span>
@@ -104,7 +105,7 @@
 <section class="band alt" id="ideas" aria-labelledby="h-ideas">
   <div class="wrap">
     <div class="sec-h"><h2 id="h-ideas">Ocho ideas que sostienen todo lo demás</h2></div>
-    <ol class="ideas">
+    <ol class="ideas" use:revelar={{hijos: ':scope > li'}}>
       {#each IDEAS as [h, p, m], i}
         <li><Card pad="md" class="idea"><span class="in" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><h3>{h}</h3><p>{p}</p><a href="#modulo-{m + 1}">Se estudia en el curso {m + 1}</a></Card></li>
       {/each}
