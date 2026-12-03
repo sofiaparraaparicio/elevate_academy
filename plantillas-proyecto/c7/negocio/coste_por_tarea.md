@@ -9,7 +9,7 @@ Calcula el coste **por tarea completa** (una consulta respondida, con sus reinte
 | Salida (incluye el razonamiento) | 20,00 $ por millón | 0,50 $ por millón |
 | Lectura de caché | 0,20 $ por millón | consulta la tarifa |
 | Escritura en caché (5 minutos) | 5,00 $ por millón | consulta la tarifa |
-| Cambio | supuesto: 1 $ ≈ 0,92 € (diciembre de 2026) | |
+| Cambio | supuesto común: 1 $ ≈ 0,86 € (3 de diciembre de 2026, no verificado con el BCE) | |
 
 Precios por uso de la API publicados por Anthropic y consultados el 3 de diciembre de 2026. Una herramienta con suscripción (por persona y mes) se calcula igual que una licencia: precio por persona dividido entre las tareas que hace al mes.
 
@@ -30,7 +30,7 @@ Precios por uso de la API publicados por Anthropic y consultados el 3 de diciemb
 3. Coste al mes = coste por tarea × consultas al mes (+ licencias, si las hay).
 4. Ahorro al mes = consultas × (minutos hoy − minutos de revisión) / 60 × coste por hora.
 
-**Ejemplo** (modelo grande): 1500 tokens de entrada y 500 de salida → 1500 × 4 / 10⁶ + 500 × 20 / 10⁶ = 0,006 + 0,010 = 0,016 $ por llamada; con un 10 % de reintentos, 0,0176 $ (≈ 0,016 €) por tarea; 4000 consultas al mes, unos 70 $ (≈ 65 €).
+**Ejemplo** (modelo grande): 1500 tokens de entrada y 500 de salida → 1500 × 4 / 10⁶ + 500 × 20 / 10⁶ = 0,006 + 0,010 = 0,016 $ por llamada; con un 10 % de reintentos, 0,0176 $ (≈ 0,015 €) por tarea; 4000 consultas al mes, unos 70 $ (≈ 61 €).
 
 ## Sensibilidad
 | Escenario | Qué cambia | Coste al mes | Ahorro al mes |
