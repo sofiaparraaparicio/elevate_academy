@@ -1,0 +1,26 @@
+# Integración continua: ejecuta las pruebas en cada push y en cada pull request.
+# Con la plantilla recién copiada, las pruebas fallan (las funciones están sin hacer).
+# En verde = el mínimo exigible del proyecto está cumplido.
+name: pruebas
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Ejecutar las pruebas
+        run: pytest
