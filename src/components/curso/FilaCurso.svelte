@@ -39,7 +39,7 @@
 </li>
 
 <style>
-  .fila{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) minmax(140px,220px) 168px;align-items:center;gap:var(--sp-2) var(--sp-5);
+  .fila{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) minmax(140px,220px) minmax(168px,max-content);align-items:center;gap:var(--sp-2) var(--sp-5);
     padding:14px var(--sp-4);border-bottom:1px solid var(--rule);transition:background-color var(--t-fast)}
   /* barra de acento que sube al pasar el puntero (y fija en el curso activo) */
   .fila::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(0deg,#0066FF,#00D9FF);transform:scaleY(0);transform-origin:bottom;transition:transform var(--t-med) var(--ease-rise);pointer-events:none}
