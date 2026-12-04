@@ -87,10 +87,15 @@ for (const [mid, a] of Object.entries(W.APUNTES)) {
 /* ---------- 3. índice ligero ---------- */
 const validQ = q => q && typeof q.q === 'string' && Array.isArray(q.o) && q.o.length >= 2 && Number.isInteger(q.a) && q.a >= 0 && q.a < q.o.length;
 const indice = {};
+/* rúbrica del índice: criterios con su peso; la variante sin código (rubrica.negocio), si la hay, aparte */
+const rub0 = r => ({proyecto: r.proyecto || '', criterios: (r.criterios || []).filter(c => c && typeof c.c === 'string' && Array.isArray(c.niveles)).map(c => ({c: c.c, peso: +c.peso || 0}))});
+const rub = r => {const o = rub0(r); if (r.negocio && typeof r.negocio === 'object') o.negocio = rub0(r.negocio); return o};
 for (const [mid, a] of Object.entries(W.APUNTES)) {
   const pool = [];
-  (a.quiz || []).forEach((q, i) => {if (validQ(q)) pool.push([`${mid}:q${i}`, Number.isInteger(q.t) ? q.t : -1])});
-  (a.banco || []).forEach((q, i) => {if (validQ(q)) pool.push([`${mid}:b${i}`, Number.isInteger(q.t) ? q.t : -1])});
+  /* [qid, tema, uso ('p' práctica, 'c' calificado, '' sin marcar), marcas ('n' numérica, 'c' código, 'b' válida para negocio)] */
+  const entrada = (qid, q) => {const f = (q.num ? 'n' : '') + (q.codigo ? 'c' : '') + (q.negocio ? 'b' : ''); const u = q.uso === 'practica' ? 'p' : q.uso === 'calificado' ? 'c' : ''; const e = [qid, Number.isInteger(q.t) ? q.t : -1]; if (u || f) e.push(u); if (f) e.push(f); return e};
+  (a.quiz || []).forEach((q, i) => {if (validQ(q)) pool.push(entrada(`${mid}:q${i}`, q))});
+  (a.banco || []).forEach((q, i) => {if (validQ(q)) pool.push(entrada(`${mid}:b${i}`, q))});
   const diag = Array.isArray(a.diag) ? a.diag.map((q, i) => validQ(q) ? `${mid}:d${i}` : null).filter(Boolean) : null;
   const r = a.rubrica && typeof a.rubrica === 'object' ? a.rubrica : null;
   indice[mid] = {
@@ -103,7 +108,7 @@ for (const [mid, a] of Object.entries(W.APUNTES)) {
     pool,
     diag,
     quizA: (a.quiz || []).map(q => q && Number.isInteger(q.a) ? q.a : null), /* respuestas de la forma A: solo para migrar el avance v1 */
-    rubrica: r ? {proyecto: r.proyecto || '', criterios: (r.criterios || []).filter(c => c && typeof c.c === 'string' && Array.isArray(c.niveles)).map(c => ({c: c.c, peso: +c.peso || 0}))} : null,
+    rubrica: r ? rub(r) : null,
     nEjercicios: (a.ejercicios || []).length,
     tieneResumen: Array.isArray(a.resumen) && a.resumen.length > 0
   };
@@ -118,10 +123,23 @@ const GLOS = G.filter(x => {const k = norm(x[0]); if (seen.has(k)) return false;
 
 /* ---------- 5. escribir los datos ---------- */
 console.log('Datos:');
-write(path.join(OUT, 'programa.js'), HEAD + `/* Núcleo del programa: cursos y recursos (M), rutas, laboratorios, semana tipo, técnicas y avisos. */\n` +
-  ['M', 'ROUTES', 'LABINFO', 'WEEK', 'METHODS', 'AVISOS'].map(k => `export const ${k} = ${lit(W[k])};`).join('\n') + '\n');
+/* El JS inicial no lleva los textos largos (≤ 100 KB gzip): las notas y enlaces de cada recurso y los textos y cifras de
+   referencia de las rutas van en textos.js, que store.svelte.js carga bajo demanda (cargarTextos) y funde en M y ROUTES. */
+const NUCLEO_RUTA = ['id', 'name', 'who', 'items', 'temas', 'proyectos', 'variante', 'cuadernos', 'cuadernosOpcionales'];
+const notas = {}, rutasTx = {};
+const Mn = W.M.map(m => ({...m, items: m.items.map(it => {const {note, links, ...r} = it; if (note || links) notas[it.id] = {...(note ? {note} : {}), ...(links ? {links} : {})}; return r})}));
+const Rn = W.ROUTES.map(r => {
+  const o = {}, tx = {};
+  for (const [k, v] of Object.entries(r)) (NUCLEO_RUTA.includes(k) ? o : tx)[k] = v;
+  if (r.soloGratis) {o.soloGratis = {sustituye: r.soloGratis.sustituye || {}}; const {sustituye, ...resto} = r.soloGratis; tx.soloGratis = resto}
+  rutasTx[r.id] = tx; return o;
+});
+write(path.join(OUT, 'programa.js'), HEAD + `/* Núcleo del programa: cursos y recursos (M, sin notas), rutas (lo que decide su alcance), laboratorios, semana tipo, técnicas y avisos.\n   Las notas de los recursos y los textos de las rutas están en textos.js (bajo demanda). */\n` +
+  Object.entries({M: Mn, ROUTES: Rn, LABINFO: W.LABINFO, WEEK: W.WEEK, METHODS: W.METHODS, AVISOS: W.AVISOS}).map(([k, v]) => `export const ${k} = ${lit(v)};`).join('\n') + '\n');
+write(path.join(OUT, 'textos.js'), HEAD + `/* Textos largos (bajo demanda): NOTAS[idRecurso] = {note, links}; RUTAS[idRuta] = promesa, habilidades, nota, coste, costeEuros,\n   cifras de referencia (horasPropias…, porCurso) y soloGratis.{horasExternasGratis, horasTotal, nota}. */\n` +
+  `export const NOTAS = ${lit(notas)};\nexport const RUTAS = ${lit(rutasTx)};\n`);
 write(path.join(OUT, 'estructura.js'), HEAD + `export default ${lit(W.ESTRUCTURA)};\n`);
-write(path.join(OUT, 'indice.js'), HEAD + `/* Índice de los apuntes: lo justo para estructura, progreso y notas.\n   pool: [qid, índice del tema]; diag: qids del test de diagnóstico; min: minutos con la regla de scripts/convertir.mjs. */\nexport default ${lit(indice)};\n`);
+write(path.join(OUT, 'indice.js'), HEAD + `/* Índice de los apuntes: lo justo para estructura, progreso y notas.\n   pool: [qid, índice del tema, uso (p|c), marcas (n numérica, c código, b negocio)]; diag: qids del test de diagnóstico; min: minutos con la regla de scripts/convertir.mjs. */\nexport default ${lit(indice)};\n`);
 write(path.join(OUT, 'estado.js'), HEAD + ['ERAS', 'MIL', 'STACK', 'TRENDS', 'ROLES', 'MYTHS', 'FACTS', 'IDEAS'].map(k => `export const ${k} = ${lit(W[k])};`).join('\n') + '\n');
 write(path.join(OUT, 'biblioteca.js'), HEAD + `export default ${lit(W.BIBLIO)};\n`);
 write(path.join(OUT, 'glosario.js'), HEAD + `/* [término, definición (HTML), índice del curso] */\nexport default ${lit(GLOS)};\n`);

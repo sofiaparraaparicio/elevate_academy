@@ -1,4 +1,6 @@
-<!-- Examen final del curso (y «Ya lo domino»): 10 preguntas de todos los temas, distintas del último intento; 8 de 10 para
+<!-- Con cuenta propia (fuera de claude.ai), el examen se hace y se corrige en el servidor (../eval/ExamenServidor.svelte, bajo
+     demanda) y cuenta para el certificado. Sin cuenta o en claude.ai, el examen de práctica del navegador (este), con un aviso.
+     Examen final del curso (y «Ya lo domino»): 10 preguntas de todos los temas, distintas del último intento; 8 de 10 para
      aprobar (9 de 10 con «Ya lo domino»); si no llegas, 24 h de espera. Mismo patrón que el cuestionario calificado:
      reglas → intento (Enviar en la barra) → resultado con foco, cierre al aprobar y «Seguir» como principal.
      Props: mi, e (elemento examen), r (lo compartido del reproductor: pl, cierreAprobado, IC), ap, fallo, reintentar(). -->
@@ -11,10 +13,14 @@
   import {A, cu, qz, g, datos, say} from '../../lib/store.svelte.js';
   import {NEED} from '../../lib/curso.js';
   import {shortD} from '../../lib/fechas.js';
+  import {cuenta} from '../../lib/cuenta.svelte.js';
   let {mi, e, r, ap = null, fallo = '', reintentar} = $props();
+  const conServidor = $derived(cuenta.disponible && !!cuenta.sesion);
+  let Srv = $state(null);
+  $effect(() => {if (conServidor && !Srv) import('../eval/ExamenServidor.svelte').then(m => {Srv = m.default})})
   const {pl, cierreAprobado} = $derived(r);
   const mid = untrack(() => datos.M[mi].id), clave = 'dom:' + mid;
-  const n = Math.min(10, cu.poolOf(mid).length);
+  const n = untrack(() => Math.min(10, cu.examPool(mi).length));
 
   const ps = $derived(g('pass:' + mid));
   const cur = $derived(g('cur:' + mid));
@@ -41,17 +47,23 @@
   };
 
   $effect(() => {
+    if (conServidor || cuenta.comprobando) return;
     pl.intento = cur && ap ? {respondidas: cur.q.filter(q => draft[q] != null).length, total: cur.q.length, enviar, aviso: warn} : null;
     pl.propio = !cur && (!!ps || !l || !(lock > ahora) || qz.repasar(l.q, l.r).temas.length > 0);
   });
   $effect(() => () => {pl.intento = null; pl.propio = false});
 </script>
 
-{#if !n}
+{#if cuenta.comprobando}
+  <div class="sk" aria-hidden="true"><Skeleton lines={2} /><Skeleton variant="block" height="180px" /></div>
+{:else if conServidor}
+  {#if Srv}<Srv {mi} {e} {r} />{:else}<div class="sk" aria-hidden="true"><Skeleton lines={2} /><Skeleton variant="block" height="180px" /></div>{/if}
+{:else if !n}
   <p>El examen final de este curso aún no está disponible.</p>
 {:else if fallo}
   <div class="aviso" role="alert"><p>{fallo}</p><p><button type="button" onclick={reintentar}>Volver a intentarlo</button></p></div>
 {:else if cur}
+  {@render practica()}
   {#if !ap}
     <div class="sk" aria-hidden="true"><Skeleton lines={2} /><Skeleton variant="block" height="240px" /></div>
   {:else}
@@ -60,6 +72,7 @@
     <Formulario qids={cur.q} {clave} {draft} need={NEED(cur.mode, cur.q.length)} {warn} onelegir={elegir} />
   {/if}
 {:else}
+  {@render practica()}
   {#if ps || l}
     {#if !ap && l}
       <div class="sk" aria-hidden="true"><Skeleton variant="block" height="220px" /></div>
@@ -79,13 +92,18 @@
     {/if}
     <div class="domino">
       <h2 class="dh">¿Llegas con experiencia?</h2>
-      <p>«Ya lo domino» es el mismo examen, pero pide {NEED('domino', n)} de {n}. Si lo apruebas, los cuestionarios de módulo quedan acreditados y los recursos de tu ruta en este curso se marcan como conocidos, salvo el proyecto, que se entrega y se autoevalúa con su rúbrica.</p>
+      <p>«Ya lo domino» es el mismo examen, pero pide {NEED('domino', n)} de {n}. Si lo apruebas, los cuestionarios de módulo quedan acreditados y los recursos de tu ruta en este curso se marcan como conocidos, salvo el proyecto, que se entrega igualmente: con cuenta lo revisan otras personas con su rúbrica; sin cuenta, te autoevalúas.</p>
       <div class="acts"><Button variant="secondary" onclick={() => empezar('domino')}>Ya lo domino: acreditarlo ({NEED('domino', n)} de {n})</Button></div>
     </div>
   {/if}
 {/if}
 
+{#snippet practica()}
+  <p class="practica">{#if cuenta.disponible}Este examen es de práctica: para que cuente para un certificado, <a href="#cuenta/crear">crea una cuenta</a> o <a href="#cuenta/entrar">entra con la tuya</a>.{:else}Este examen es de práctica: los certificados verificables se emiten con una cuenta de Elevate Academy en la web, fuera de claude.ai.{/if} Tu avance cuenta igual para tu nota y tu ruta.</p>
+{/snippet}
+
 <style>
+  .practica{margin-bottom:var(--sp-5);padding:10px 14px;border-radius:var(--r-m);background:var(--surf);border:1px solid var(--rule);font-size:var(--fs-sm);max-width:66ch}
   .intro{color:var(--ink-2);max-width:62ch}
   .modo{margin-bottom:var(--sp-3);font-weight:600}
   .reglas{list-style:none;margin:var(--sp-5) 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:10px}

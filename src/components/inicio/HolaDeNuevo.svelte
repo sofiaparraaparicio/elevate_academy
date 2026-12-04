@@ -21,6 +21,7 @@
   const e = $derived(ci >= 0 ? cu.resumeEl(ci) : null);
   const md = $derived(ci >= 0 && e ? moduloPendiente(ci, e) : null);
   const tt = $derived(cu.totals());
+  const dd = $derived(cu.horasDesglose());
   const ws = $derived(se.weekStats());
   const eta = $derived(se.eta());
   const semana = $derived(semanaDelPlan());
@@ -77,7 +78,7 @@
       </div>
       <dl class="tres">
         <div><dt class="sr">Cursos completados</dt><dd><Stat value="{tt.sup}/{tt.nmods}" label="cursos" /></dd></div>
-        <div><dt class="sr">Horas cursadas</dt><dd><Stat value={Math.round(tt.cur)} unit="h" label="de {fmt(tt.H, 0)} h" /></dd></div>
+        <div><dt class="sr">Horas cursadas</dt><dd><Stat value={Math.round(tt.cur)} unit="h" label="de {fmt(tt.H, 0)} h" sub="{fmt(Math.round(dd.propias), 0)} h propias · {fmt(Math.round(dd.gratis + dd.pago), 0)} h externas" /></dd></div>
         <div><dt class="sr">Racha</dt><dd><Stat value={ws.streak} label={pl(ws.streak, 'semana de racha', 'semanas de racha')} /></dd></div>
       </dl>
       <p class="eta">

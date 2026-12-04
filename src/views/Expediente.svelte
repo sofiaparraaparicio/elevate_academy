@@ -1,4 +1,4 @@
-<!-- Mi progreso (#expediente, #expediente/s-datos). Sigue la maqueta de visual-02 (vista 2):
+<!-- Mi progreso (#expediente, #expediente/s-datos, v7: #expediente/certificados y #expediente/alfabetizacion). Sigue la maqueta de visual-02 (vista 2):
      cabecera compacta con 4 cifras (Stat), tabla de cursos (estado, Meter, %, nota provisional) y, al lado, los logros y el
      documento de progreso; «Tus datos» al final en una banda secundaria. Sin avance: estado vacío con «Empezar el curso N».
      Momentos de cierre: logro nuevo, curso completado y semana cumplida (revisarMomentos). -->
@@ -14,6 +14,8 @@
   import Logros from '../components/inicio/Logros.svelte';
   import Documento from '../components/inicio/Documento.svelte';
   import TusDatos from '../components/inicio/TusDatos.svelte';
+  import Certificados from '../components/eval/Certificados.svelte';
+  import Alfabetizacion from '../components/inicio/Alfabetizacion.svelte';
   import {revisarMomentos} from '../components/inicio/util.js';
   let {ruta} = $props();
 
@@ -65,6 +67,8 @@
   </div>
 </section>
 
+<Certificados />
+<Alfabetizacion />
 <TusDatos />
 
 <style>

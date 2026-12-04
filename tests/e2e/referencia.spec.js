@@ -84,11 +84,11 @@ test.describe('Estado de la IA', () => {
 
 /* ---------- Laboratorio y #lab-… ---------- */
 test.describe('Laboratorio', () => {
-  test('rejilla de diez tarjetas ordenada por curso, con «Probado» al tocar uno', async ({page}) => {
+  test('rejilla de once tarjetas ordenada por curso, con «Probado» al tocar uno', async ({page}) => {
     const err = errores(page);
     await ir(page, 'laboratorio');
     const cards = page.locator('.rej li');
-    await expect(cards).toHaveCount(10);
+    await expect(cards).toHaveCount(11);   // v7: «Economía unitaria» (curso 1)
     const cursos = (await page.locator('.rej .cur .n').allTextContents()).map(Number);
     expect(cursos).toEqual([...cursos].sort((a, b) => a - b));
     await expect(page.locator('.rej .badge')).toHaveCount(0);
@@ -96,7 +96,7 @@ test.describe('Laboratorio', () => {
     await page.locator('.lab-host input[data-k=t]').click();
     await ir(page, 'laboratorio');
     await expect(page.locator('.rej li', {hasText: 'Temperatura'}).locator('.badge')).toHaveText(/Probado/);
-    await expect(page.locator('.cnt')).toContainText('1 de 10');
+    await expect(page.locator('.cnt')).toContainText('1 de 11');
     expect(err).toEqual([]);
   });
 
@@ -123,11 +123,11 @@ test.describe('Glosario', () => {
     await page.fill('#gq', 'regresion');
     await expect(page.locator('.it').first()).toBeVisible();
     await expect(page.locator('.it mark').first()).toBeVisible();
-    await expect(page.locator('#gq-n')).toContainText('de 291');
+    await expect(page.locator('#gq-n')).toContainText('de 352');
     await page.fill('#gq', 'zzzxq');
     await expect(page.locator('.empty')).toContainText('Ningún término');
     await page.getByRole('button', {name: 'Borrar la búsqueda'}).last().click();
-    await expect(page.locator('.it')).toHaveCount(291);
+    await expect(page.locator('.it')).toHaveCount(352);
     await expect(page.locator('#gq')).toBeFocused();
     expect(err).toEqual([]);
   });
@@ -182,13 +182,12 @@ test.describe('Laboratorios: visualización', () => {
     await expect(page.locator('.ag-sys.cache')).not.toHaveCount(0);
   });
 
-  test('equidad: gráfico de intervalos con franja de margen y tabla en <details>', async ({page}) => {
+  test('equidad (v7): métricas con intervalo de confianza, cinco definiciones y modo «Tus datos» con CSV', async ({page}) => {
     await ir(page, 'lab-fairness');
-    await expect(page.locator('.fi .fband')).toHaveCount(1);
-    await expect(page.locator('.fi .wh')).toHaveCount(12);
-    await expect(page.locator('.fr')).toBeHidden();
-    await page.getByText('Ver las métricas en una tabla').click();
     await expect(page.locator('.fr tbody tr').first()).toContainText(',');
+    await expect(page.locator('.fr .ci').first()).toBeVisible();
+    await expect(page.locator('.checks [role=listitem]')).toHaveCount(5);
+    await expect(page.locator('.lab textarea, .lab input[type=file]').first()).toBeAttached();
   });
 
   test('sobreajuste: polinomio en tinta, «grado elegido», leyenda por panel y tooltip con teclado', async ({page}) => {

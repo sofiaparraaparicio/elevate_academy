@@ -9,19 +9,20 @@ import fs from 'node:fs';
 import * as D from '../src/data/programa.js';
 import IDX from '../src/data/indice.js';
 import EST from '../src/data/estructura.js';
+import NB from '../src/data/cuadernos.js';
 import {crearMotor} from '../src/lib/motor.js';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:4174/publicado/elevate/';
 const OUT = process.argv[2] || 'barrido'; fs.mkdirSync(OUT, {recursive: true});
 const FX = JSON.parse(fs.readFileSync(new URL('../tests/v5/fixtures/estado-v5.json', import.meta.url), 'utf8'));
 const mem = () => {const m = new Map(); return {getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k)}};
-const mo = crearMotor({D, IDX, EST, storage: mem(), session: mem(), claude: null});
+const mo = crearMotor({D, IDX, EST, NB, storage: mem(), session: mem(), claude: null});
 const tipos = {};
 for (let mi = 0; mi < 8; mi++) for (const e of mo.cu.structOf(mi).els) if (!tipos[e.type] || (mi === 2 && tipos[e.type].mi !== 2)) tipos[e.type] = {mi, h: mo.cu.elLink(mi, e).slice(1)};
 const PLAYER = Object.values(tipos).map(x => x.h);
-const RUTAS = ['inicio', 'inicio/semana', 'estado', 'plan', 'plan/rutas', 'plan/calendario', 'laboratorio', ...Object.keys(D.LABINFO).map(k => 'lab-' + k), 'glosario', 'biblioteca', 'expediente', 'expediente/s-datos', 'accesibilidad', 'ui',
+const RUTAS = ['inicio', 'inicio/semana', 'estado', 'plan', 'plan/rutas', 'plan/calendario', 'laboratorio', ...Object.keys(D.LABINFO).map(k => 'lab-' + k), 'glosario', 'biblioteca', 'expediente', 'expediente/s-datos', 'accesibilidad', 'ui', 'incluye', 'revisar', 'verificar', 'verificar/EA-0000-0000-0000-0000', 'admin', 'expediente/certificados',
   ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap(i => ['modulo-' + i, `modulo-${i}/calificaciones`, `modulo-${i}/notas`, `modulo-${i}/recursos`]), ...PLAYER];
-const PRINCIPALES = ['inicio', 'plan', 'modulo-3', 'modulo-3/calificaciones', 'modulo-3/recursos', 'expediente', 'estado', 'laboratorio', 'lab-attn', 'glosario', ...PLAYER];
+const PRINCIPALES = ['inicio', 'plan', 'incluye', 'modulo-3', 'modulo-3/calificaciones', 'modulo-3/recursos', 'expediente', 'estado', 'laboratorio', 'lab-attn', 'glosario', ...PLAYER];
 const ANCHOS = [360, 390, 820, 1024, 1280, 1440];
 const PERFILES = {nuevo: {}, avance: {'umachina-progreso-v2': FX.localStorage['umachina-progreso-v2'], 'umachina-notas-v2': FX.localStorage['umachina-notas-v2']}};
 

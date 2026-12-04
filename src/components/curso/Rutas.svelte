@@ -2,8 +2,9 @@
      incluye (tira de 8) y los perfiles profesionales a los que prepara. Elegir una ruta la guarda (A.setRoute), lo anuncia
      y muestra el efecto en el acto. Props: roles (filas ROLES de los datos de Estado: [perfil, qué hace, cursos, cobertura, ruta]). -->
 <script>
-  import {datos, cu, elegirRuta} from '../../lib/store.svelte.js';
-  import {datosRuta, hS} from './util.js';
+  import {datos, cu, elegirRuta, textos, cargarTextos} from '../../lib/store.svelte.js';
+  cargarTextos();
+  import {datosRuta, eurosRuta, hS} from './util.js';
   import {revelar, brillo} from '../ui/movimiento.js';
   let {roles = []} = $props();
   const actual = $derived(cu.ROUTE().id);
@@ -26,10 +27,12 @@
         {#if on}<span class="tuya">Tu ruta</span>{/if}
       </header>
       <p class="who">{r.who}</p>
+      {#if textos.cargados && r.promesa}<p class="prom">{r.promesa}</p>{/if}
+      <p class="fine coste">{d.pago ? `${Math.round(d.pago)} h de cursos de pago: aparte ${eurosRuta(r)}, o 0 € con «Solo recursos gratuitos».` : 'Sin costes aparte en recursos externos.'}</p>
       <dl class="cifras">
         <div><dt>Duración</dt><dd><b>{Math.round(d.h)}</b> h</dd></div>
         <div><dt>A tu ritmo</dt><dd><b>{d.semanas}</b> sem.</dd></div>
-        <div><dt>De pago</dt><dd><b>{d.pct}</b> %</dd></div>
+        <div><dt>Propias</dt><dd><b>{Math.round(d.propias)}</b> h</dd></div>
       </dl>
       <div class="tira" role="img" aria-label="Incluye los cursos {d.cursos.map(i => i + 1).join(', ')}">
         {#each datos.M as m, i}<span class:in={d.cursos.includes(i)} title="Curso {i + 1}. {m.short}">{i + 1}</span>{/each}
@@ -41,9 +44,10 @@
       {/if}
       <details class="mas">
         <summary>Más detalles</summary>
-        {#if r.coste}<p><b>Coste.</b> {r.coste}</p>{/if}
-        {#if r.nota}<p>{r.nota}</p>{/if}
-        <p class="fine">De pago: unas {hS(d.pago)} de {hS(d.h)}.</p>
+        {#if textos.cargados && r.coste}<p><b>Coste.</b> {r.coste}</p>{/if}
+        {#if textos.cargados && r.nota}<p>{r.nota}</p>{/if}
+        <p class="fine">{hS(d.propias)} de Elevate Academy, {hS(d.gratis)} de recursos externos gratuitos y {hS(d.pago)} de pago.</p>
+        {#if textos.cargados && r.costeEuros && r.costeEuros.max}<p class="fine">{r.costeEuros.nota}</p>{/if}
       </details>
       <button type="button" class="elegir" aria-pressed={on} aria-describedby="ru-{r.id}" onclick={() => elegir(r)}>{on ? 'Es tu ruta' : 'Elegir esta ruta'}</button>
     </article>
@@ -55,6 +59,8 @@
 {/if}
 
 <style>
+  .prom{font-size:var(--fs-sm);color:var(--ink-2)}
+  .coste{margin-top:-4px}
   .rutas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:var(--sp-4)}
   @media (max-width:640px){.rutas{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(84%,320px);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--gut));padding:4px var(--gut) 12px;scroll-padding-inline:var(--gut)}.ruta{scroll-snap-align:start}}
   .ruta{position:relative;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5);border:1px solid var(--rule);border-radius:var(--r-l);background:var(--card);box-shadow:var(--elev-1);transition:border-color var(--t-fast),box-shadow var(--t-med) var(--ease),transform var(--t-med) var(--ease)}

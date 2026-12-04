@@ -6,18 +6,18 @@ import {crearPersistencia} from './persistencia.js';
 import {crearCurso} from './curso.js';
 import {crearSemana} from './semana.js';
 import {crearCuestionarios} from './cuestionarios.js';
-import {fromV1, notesV1, migV5, migV6} from './migraciones.js';
+import {fromV1, notesV1, migV5, migV6, migV7} from './migraciones.js';
 import {WK, wkAdd, TODAY} from './fechas.js';
 import {keysWith} from './registros.js';
 
-/* opciones: {D:{M,ROUTES,LABINFO,WEEK,…}, IDX, EST, storage, session, claude, nowMs, rnd, loadApunte(mid) → Promise<apuntes>, onChange(), onStatus(), timers} */
+/* opciones: {D:{M,ROUTES,LABINFO,WEEK,…}, IDX, EST, NB (índice de cuadernos), storage, session, claude, nowMs, rnd, loadApunte(mid) → Promise<apuntes>, onChange(), onStatus(), timers} */
 export function crearMotor(o) {
-  const {D, IDX, EST} = o, {M} = D;
+  const {D, IDX, EST} = o, NB = o.NB || {}, {M} = D;
   const {VP, VN} = crearValidadores(D);
   const rnd = o.rnd || Math.random, nowMs = o.nowMs || (() => Date.now());
   let ver = 0; const listeners = new Set();
   const changed = () => {ver++; MEMO.clear(); listeners.forEach(f => f()); if (o.onChange) o.onChange()};
-  const ctx = {D, IDX, EST, VP, VN, rnd, nowMs};
+  const ctx = {D, IDX, EST, NB, VP, VN, rnd, nowMs};
   const v1 = {progress: (v, t, uid) => fromV1(ctx, v, t, uid), notes: (v, t) => notesV1(M, v, t)};
   const pe = crearPersistencia({storage: o.storage, session: o.session, claude: o.claude, VP, VN, v1, nowMs, timers: o.timers,
     onExternal: () => {migrar(); changed()}, onStatus: () => {if (o.onStatus) o.onStatus()}, teamDoc: () => {const t = cu.totals(); return {schema: 2, route: cu.ROUTE().id, pct: t.pct, sup: t.sup, mods: t.nmods}}});
@@ -59,11 +59,12 @@ export function crearMotor(o) {
     let n = 0;
     if (!migratedV5 && !g('mig:v5')) {migV5(ctx); migratedV5 = true; n++}
     n += migV6(ctx);
+    if (!g('mig:v7') && migV7(ctx, isNewcomer())) n++;
     if (n) commit();
     return n;
   };
   /* con cuenta, la migración v5 espera a la primera copia de la nube (si no, un dispositivo nuevo marcaría mig:v5 sin datos) */
-  const hasLocal = Object.keys(pe.P.R).some(k => !k.startsWith('mig:'));
+  const hasLocal = Object.keys(pe.P.R).some(k => !k.startsWith('mig:') && k !== 'gratis');
   if (!o.claude || hasLocal || g('mig:v5')) migrar();
   pe.ready.then(() => {migrar(); changed()});
 
@@ -86,7 +87,8 @@ export function crearMotor(o) {
     /* «Marcar como completado» en el reproductor (lectura, laboratorio o recurso) */
     markElement(mi, e, on) {
       const mid = M[mi].id;
-      if (e.type === 'lectura') {s(`lec:${mid}:${e.T.tk}`, on ? 1 : null); if (!on) {const tc = cu.temaState(mid, e.T); if (tc && tc.read) {s(`tc:${mid}:${e.T.tk}`, null); if (e.T.alt) s(`tc:${mid}:${e.T.alt}`, null)}}}
+      if (e.type === 'cuaderno') s(`nbc:${mid}:${e.mod}`, on ? 1 : null);
+      else if (e.type === 'lectura') {s(`lec:${mid}:${e.T.tk}`, on ? 1 : null); if (!on) {const tc = cu.temaState(mid, e.T); if (tc && tc.read) {s(`tc:${mid}:${e.T.tk}`, null); if (e.T.alt) s(`tc:${mid}:${e.T.alt}`, null)}}}
       else if (e.type === 'lab') s(`labc:${mid}:${e.lab}`, on ? 1 : null);
       else if (e.type === 'recurso') {const id = e.it.id; if (on) {s('done:' + id, 1); act('done:' + id)} else {s('done:' + id, null); s('known:' + id, null); unact('done:' + id); (cu.partsOf(e.it) || []).forEach((_, k) => s(`part:${id}:${k}`, null))}}
       done();
@@ -108,7 +110,25 @@ export function crearMotor(o) {
     setWeekClose(field, val) {const k = WK(); s(`wk:${k}:cl`, {...se.wkCl(k), [field]: field === 'obj' ? val : String(val).slice(0, 300)}); changed(); if (field === 'obj') commit(); else pe.debounce('cl', () => commit(), 600)},
     setName(text) {s('name', String(text).slice(0, 80)); changed(); pe.debounce('name', () => commit(), 600)},
     setNote(mid, text) {pe.sn('n:' + mid, String(text).slice(0, 20000)); changed(); pe.debounce('notas', () => commit(pe.N), 400)},
-    setRubric(mid, j, v) {s(`rub:${mid}:${j}`, +v); done()},
+    setRubric(mid, j, v) {const mi = M.findIndex(m => m.id === mid), rb = mi >= 0 ? cu.rubOf(mi) : null; s(`${rb ? rb.pre : 'rub'}:${mid}:${j}`, +v); done()},
+    /* «Solo recursos gratuitos» */
+    setGratis(on) {s('gratis', on ? 1 : 0); done()},
+    /* cuaderno del módulo hecho */
+    markNotebook(mi, md, on) {const mid = M[mi].id; s(`nbc:${mid}:${md}`, on ? 1 : null); if (on) {act(`nb:${mid}:${md}`); if (!g('cstart:' + mid)) s('cstart:' + mid, TODAY())} done()},
+    /* resultado del examen final corregido en el servidor (con cuenta): se guarda también en el avance para la nota y el curso */
+    examenServidor(mid, r) {
+      const ok = Math.max(0, Math.min(20, r.aciertos | 0)), n = Math.max(1, Math.min(20, r.total | 0)), mode = r.modo === 'domino' ? 'domino' : 'dom', aid = nowMs().toString(36);
+      s(`att:${mid}:${aid}`, {d: nowMs(), mode, ok, n, pass: !!r.aprobado, q: [], r: []}); act(`dom:${mid}:${aid}`);
+      if (r.aprobado) {
+        if (!g('pass:' + mid)) s('pass:' + mid, {d: TODAY(), via: mode, ok, n});
+        qz.scheduleRev(mid);
+        if (mode === 'domino') {const mi = M.findIndex(m => m.id === mid); M[mi].items.forEach(it => {if (cu.RS().has(it.id) && !cu.isDone(it.id) && it.t !== 'project') s('known:' + it.id, 'dom')})}
+      }
+      done();
+    },
+    /* entrega aprobada en el servidor */
+    entregaAprobada(mid, on = true) {if (!!g('entok:' + mid) !== on) {s('entok:' + mid, on ? 1 : null); done()}},
+    setAlfa(campo, valor) {const v = {rol: '', herramientas: '', normas: '', inicio: '', revision: '', ...(g('alfa') || {})}; v[campo] = String(valor || ''); s('alfa', v); changed(); pe.debounce('alfa', () => commit(), 500)},
     setRubricUrl(mid, url) {const v = String(url || '').trim(); if (v && !/^https?:\/\/\S{3,300}$/.test(v)) return false; s('rubu:' + mid, v || null); if (v) act('proj:' + mid); done(); return true},
     readjust(mi) {const r = cu.readjustValues(mi), mid = M[mi].id; if (!g('cstart:' + mid)) s('cstart:' + mid, r.cstart); s('cdl:' + mid, r.cdl); done()},
     setShare(on) {const r = pe.setShare(on); changed(); return r},
@@ -149,7 +169,7 @@ export function crearMotor(o) {
       ['racha8', ws.streak >= 8, 'Racha de ocho', 'Ocho semanas de racha, comodín incluido.']].map(([id, ok, t, d]) => ({id, ok: !!ok, t, d}));
   };
   /* ¿es la primera visita? (para el Inicio de presentación o «Hola de nuevo») */
-  const isNewcomer = () => !Object.keys(pe.P.R).some(k => pe.P.R[k][0] != null && !/^(mig|pace|route|name|share|cel):?/.test(k));
+  function isNewcomer() {return !Object.keys(pe.P.R).some(k => pe.P.R[k][0] != null && !/^(mig|pace|route|name|share|cel|gratis):?/.test(k))}
 
   return {D, IDX, EST, LV, ctx, pe, cu, se, qz, A, g, gn: pe.gn, s, act, unact, commit, changed, migrar, achievements, isNewcomer,
     loadApunte, apunte: mid => AP[mid], get ver() {return ver}, subscribe: f => {listeners.add(f); return () => listeners.delete(f)}};

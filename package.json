@@ -1,17 +1,18 @@
 {
   "name": "elevate-academy",
   "private": true,
-  "version": "6.0.0",
+  "version": "7.0.0",
   "type": "module",
   "scripts": {
-    "convertir": "node scripts/convertir.mjs",
+    "convertir": "node scripts/convertir.mjs && node scripts/cuadernos.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "medir": "node scripts/medir.mjs",
     "e2e": "playwright test",
-    "servir": "node scripts/servir.mjs"
+    "servir": "node scripts/servir.mjs",
+    "prebuild": "node scripts/cuadernos.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

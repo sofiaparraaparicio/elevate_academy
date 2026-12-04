@@ -1,6 +1,7 @@
 -- Evaluación verificable (v7): examen final en el servidor, entrega y revisión de proyectos entre estudiantes y certificados.
 -- Principio: lo que certifica se decide en el servidor. El navegador nunca recibe las respuestas del banco de examen.
--- Aplicada en el proyecto elevate-academy (pxbjdqhzsudacoequqbl) con la migración «evaluacion_verificable».
+-- Aplicada en el proyecto elevate-academy (pxbjdqhzsudacoequqbl) con las migraciones «evaluacion_verificable» y
+-- «examen_ruta_pocos_temas» (empezar_examen con el examen del curso entero cuando la ruta toca muy pocos temas).
 -- El banco de preguntas NO está en este repositorio (es público): se carga aparte con un script privado.
 
 -- ---------------------------------------------------------------- configuración (esquema privado, no expuesto por la API)
@@ -200,7 +201,7 @@ grant execute on function privado.soy_admin() to authenticated;
 -- cubriendo temas distintos y evitando las ya vistas mientras queden. Devuelve el intento abierto si lo hay.
 create or replace function public.empezar_examen(p_curso text, p_variante text default 'tecnica', p_ruta text default 'completo', p_modo text default 'examen')
 returns jsonb language plpgsql security definer set search_path = '' as
-$$ declare u uuid := privado.uid(); it public.intentos_examen; rc record; ult record; vistos text[]; ids text[]; temas text[]; begin
+$$ declare u uuid := privado.uid(); it public.intentos_examen; rc record; ult record; vistos text[]; ids text[]; temas text[]; nin int; begin
   if p_curso !~ '^m[1-8]$' then perform privado.fallo('curso'); end if;
   if p_variante not in ('tecnica','negocio') or p_modo not in ('examen','domino') or p_ruta !~ '^[a-z]{2,20}$' then perform privado.fallo('parametros'); end if;
   perform privado.cerrar_caducados(u);
@@ -213,6 +214,11 @@ $$ declare u uuid := privado.uid(); it public.intentos_examen; rc record; ult re
     if (select count(*) from public.intentos_examen where user_id = u and inicio > now() - interval '1 day') >= 12 then perform privado.fallo('limite'); end if;
     select * into rc from privado.rutas_cursos where ruta = p_ruta and curso = p_curso;
     if found then temas := rc.temas; if rc.variante <> p_variante then perform privado.fallo('variante'); end if; end if;
+    -- si la ruta toca muy pocos temas del curso (menos de 8 preguntas), el examen es del curso entero (en su variante)
+    if temas is not null then
+      select count(*) into nin from public.banco_examen b where b.curso = p_curso and b.activo and (p_variante = 'tecnica' or b.negocio) and b.tema = any(temas);
+      if nin < 8 then temas := null; end if;
+    end if;
     select coalesce(array_agg(x), '{}') into vistos from (select unnest(preguntas) x from public.intentos_examen where user_id = u and curso = p_curso) s;
     select array_agg(id) into ids from (
       select id from (
@@ -445,3 +451,4 @@ grant execute on function public.empezar_examen(text, text, text, text), public.
   public.mi_entrega(text), public.pedir_entrega_para_revisar(text, uuid), public.enviar_revision(uuid, jsonb, text), public.emitir_certificado(text, text),
   public.revocar_certificado(text), public.verificar_certificado(text), public.estado_evaluacion(), public.admin_resumen() to authenticated;
 grant execute on function public.verificar_certificado(text) to anon;
+

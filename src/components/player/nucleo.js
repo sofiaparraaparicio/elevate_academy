@@ -10,6 +10,7 @@ export const IC = {
   lectura: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
   practica: 'M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11',
   lab: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3',
+  cuaderno: 'M5 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5zM9 3v18M12 8l3 2.5-3 2.5M13 16h3',
   video: 'M8 5v14l11-7z',
   externo: 'M3 5h18v11H3zM8 20h8M12 16v4',
   libro: 'M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2',

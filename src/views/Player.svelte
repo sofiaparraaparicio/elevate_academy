@@ -23,6 +23,7 @@
     quiz: () => import('../components/player/Calificado.svelte'),
     examen: () => import('../components/player/Examen.svelte'),
     lab: () => import('../components/player/LabEl.svelte'),
+    cuaderno: () => import('../components/player/Cuaderno.svelte'),
     recurso: () => import('../components/player/Recurso.svelte'),
     proyecto: () => import('../components/player/Proyecto.svelte')
   };
@@ -92,7 +93,7 @@
     const p = pos, parts = [];
     if (p) parts.push(p.md.final ? 'Evaluación final' : `${modNombre(mi, p.md)}${e.type === 'quiz' ? ': ' + strip(p.md.t) : ''}`);
     if (p && !p.md.final) parts.push(`${p.k} de ${p.n}`);
-    if (!['practica', 'quiz', 'examen'].includes(e.type)) parts.push(etype(e));
+    if (!['practica', 'quiz', 'examen'].includes(e.type)) parts.push(etype(e) + (e.type === 'cuaderno' ? ' ejecutable' : ''));
     if (e.type !== 'proyecto' && e.type !== 'examen') parts.push(dur(e.min));
     return parts.join(' · ');
   });

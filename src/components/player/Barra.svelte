@@ -17,7 +17,7 @@
   let {mi, e, prev = null, next = null, hecho = false, r} = $props();
   const {pl, IC} = $derived(r);
 
-  const manual = $derived(e.type === 'lectura' || e.type === 'lab' || e.type === 'recurso');
+  const manual = $derived(e.type === 'lectura' || e.type === 'lab' || e.type === 'recurso' || e.type === 'cuaderno');
   const marcar = () => {const on = !hecho; A.markElement(mi, e, on); say(on ? 'Marcado como completado.' : 'Marcado como pendiente.')};
 
   /* índice en hoja (móvil y tableta) */

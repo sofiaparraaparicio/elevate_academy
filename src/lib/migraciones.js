@@ -60,3 +60,36 @@ export const migV6 = ctx => {
   if (!ctx.g('mig:v6')) {ctx.s('mig:v6', 1); n++}
   return n;
 };
+
+/* ---------- v6 → v7 ----------
+   Las rúbricas de la v7 tienen criterios nuevos y el curso 8 un módulo nuevo en medio; el avance se identifica por id
+   (temas, módulos, recursos y preguntas no cambian de id), salvo dos datos guardados por posición:
+   - rub:<curso>:<j> (nivel de cada criterio): en m5 y m6 se añadió un criterio al principio, en m7 uno en la posición 4
+     (en m2 y m3, al final). Se desplazan los niveles para que cada uno siga en su criterio. Si el proyecto estaba aprobado
+     con la rúbrica de la v6 (todos los criterios valorados con «cumple» o más), se guarda pjok:<curso>: sigue aprobado.
+   - cdl:<curso> ({from, k}: reajuste de fechas desde el módulo k): en m8, el módulo nuevo m8-s6 va en quinto lugar.
+   - gratis («Solo recursos gratuitos»): activada por defecto para quien empieza; quien ya tiene avance conserva lo que tenía.
+   Una vez (marca mig:v7). Con cuenta, espera a la primera copia de la nube (como la v5). */
+export const RUB_V6 = {m1: 5, m2: 5, m3: 5, m4: 6, m5: 5, m6: 5, m7: 5, m8: 6};
+export const RUB_INSERT = {m5: 0, m6: 0, m7: 4};   /* posición del criterio nuevo insertado (los añadidos al final no mueven nada) */
+export const CDL_INSERT = {m8: 4};
+export const migV7 = (ctx, nuevo) => {
+  if (ctx.g('mig:v7')) return false;
+  const R = ctx.P.R, live = k => R[k] && R[k][0] != null;
+  for (const m of ctx.D.M) {
+    const mid = m.id, n0 = RUB_V6[mid];
+    if (!n0) continue;
+    const lv = [...Array(n0)].map((_, j) => live(`rub:${mid}:${j}`) ? R[`rub:${mid}:${j}`][0] : null);
+    if (lv.every(x => x != null && x >= 1) && !live('pjok:' + mid)) ctx.s('pjok:' + mid, 1);
+    const at = RUB_INSERT[mid];
+    if (at != null && lv.some(x => x != null)) {
+      for (let j = n0 - 1; j >= at; j--) {if (live(`rub:${mid}:${j}`)) ctx.s(`rub:${mid}:${j + 1}`, R[`rub:${mid}:${j}`][0]); else ctx.s(`rub:${mid}:${j + 1}`, null)}
+      ctx.s(`rub:${mid}:${at}`, null);
+    }
+    const ci = CDL_INSERT[mid], c = live('cdl:' + mid) ? R['cdl:' + mid][0] : null;
+    if (ci != null && c && c.k >= ci) ctx.s('cdl:' + mid, {from: c.from, k: c.k + 1});
+  }
+  if (!(('gratis') in R)) ctx.s('gratis', nuevo ? 1 : 0);
+  ctx.s('mig:v7', 1);
+  return true;
+};

@@ -2,6 +2,7 @@
      #inicio (#inicio/semana, #semana)   #estado   #plan (#plan/rutas, #plan/calendario)   #laboratorio   #lab-<nombre>
      #glosario   #biblioteca   #expediente (#expediente/s-datos)   #accesibilidad   #ui (página interna de componentes)
      #cuenta (#cuenta/crear, #cuenta/entrar, #cuenta/recuperar, #cuenta/salir)   #privacidad
+     v7: #incluye (qué incluye y qué cuesta)   #revisar (#revisar/<curso>[/<entrega>])   #verificar/<código>   #admin
      #modulo-N            página del curso (pestaña Información)
      #modulo-N/<pestaña>  calificaciones | notas | recursos
      #modulo-N/<módulo>/<elemento>   reproductor (modo foco)
@@ -13,8 +14,8 @@ import {cu, datos} from './store.svelte.js';
 import {has} from './util.js';
 
 export const OLD = {leccion: 'estado', m1: 'modulo-1', m2: 'modulo-2', m3: 'modulo-3', m4: 'modulo-4', m5: 'modulo-5', m6: 'modulo-6', m7: 'modulo-7', m8: 'modulo-8', top: 'inicio', caduca: 'estado', itinerario: 'plan', programa: 'plan'};
-export const VISTAS = ['inicio', 'estado', 'plan', 'laboratorio', 'glosario', 'biblioteca', 'expediente', 'accesibilidad', 'cuenta', 'privacidad', 'ui'];
-export const TITLES = {inicio: 'Inicio', estado: 'Estado de la IA', plan: 'Programa', laboratorio: 'Laboratorio', glosario: 'Glosario', biblioteca: 'Biblioteca', expediente: 'Mi progreso', accesibilidad: 'Declaración de accesibilidad', cuenta: 'Tu cuenta', privacidad: 'Privacidad', ui: 'Componentes'};
+export const VISTAS = ['inicio', 'estado', 'plan', 'laboratorio', 'glosario', 'biblioteca', 'expediente', 'accesibilidad', 'cuenta', 'privacidad', 'ui', 'incluye', 'revisar', 'verificar', 'admin'];
+export const TITLES = {inicio: 'Inicio', estado: 'Estado de la IA', plan: 'Programa', laboratorio: 'Laboratorio', glosario: 'Glosario', biblioteca: 'Biblioteca', expediente: 'Mi progreso', accesibilidad: 'Declaración de accesibilidad', cuenta: 'Tu cuenta', privacidad: 'Privacidad', ui: 'Componentes', incluye: 'Qué incluye', revisar: 'Revisa proyectos', verificar: 'Verificar un certificado', admin: 'Panel de gestión'};
 export const TABS = [['info', 'Información'], ['calificaciones', 'Calificaciones'], ['notas', 'Notas'], ['recursos', 'Recursos']];
 
 /* subrutas del curso → {tab, anchor} o {el} */
@@ -52,7 +53,8 @@ export const parse = raw => {
   }
   if (lm) return {name: 'lab', key: 'lab:' + lm, lab: lm, mi: -1, anchor: '', focus: false, canon: '#lab-' + lm, title: datos.LABINFO[lm][0]};
   if (!VISTAS.includes(h)) {h = 'inicio'; sub = ''}
-  return {name: h, key: h, mi: -1, anchor: sub, focus: false, canon: '#' + h + (sub ? '/' + sub : ''), title: TITLES[h] || 'Inicio'};
+  /* en #revisar y #verificar la subruta es parte de la vista (curso o código): cambiarla vuelve a montarla */
+  return {name: h, key: h === 'revisar' || h === 'verificar' ? h + ':' + sub : h, mi: -1, anchor: sub, focus: false, canon: '#' + h + (sub ? '/' + sub : ''), title: TITLES[h] || 'Inicio'};
 };
 
 /* ruta actual (reactiva). seq sube con cada navegación; restoreY es la posición guardada al volver atrás. */

@@ -159,15 +159,15 @@
  
  window.FIGS=FIGS;
  })();
---- labs1.orig.js	2026-12-03 18:54:36.995964886 +0000
-+++ /home/user/elevate-app/src/vendor/labs1.js	2026-12-03 19:02:58.131502825 +0000
+--- labs1.orig.js
++++ /home/user/elevate-app/src/vendor/labs1.js
 @@ -1,5 +1,7 @@
  /* Generado por scripts/convertir.mjs a partir de la v5. No lo edites a mano: edita el origen y vuelve a convertir. */
  /* eslint-disable */
 +/* v6 · arreglos de visualización (revisión visual-03) aplicados sobre el código convertido: ver «v6:» en los comentarios.
 +   Si se vuelve a ejecutar convertir.mjs, hay que reaplicarlos (parche en scratchpad/v6/referencia/vendor-v6.patch). */
  import './figs.js';
- /* Laboratorios interactivos (1 de 2): temp, gd, overfit, playground, attn, retrieval.
+ /* Laboratorios interactivos (1 de 2): temp, gd, overfit, playground, attn, retrieval, economia.
     Interfaz con el resto de la web: window.LABS[nombre](el) monta el laboratorio en un <div class="lab" data-lab="nombre">.
 @@ -16,6 +18,13 @@
  const num=(n,d=2,fix=false)=>{if(!isFinite(n))return n>0?'∞':n<0?'−∞':'–';let s=n.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:fix?d:0,useGrouping:false});if(/^-0([,.]0*)?$/.test(s))s=s.slice(1);return s.replace('-','−')};
@@ -230,7 +230,7 @@
  .lab .pg-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8125rem;color:var(--muted);margin-top:8px}
  /* atención */
  .lab .tok[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:1px;background:var(--bg)}
-@@ -93,25 +116,33 @@
+@@ -93,19 +116,27 @@
  .lab .at-mt thead th{writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;height:78px;vertical-align:bottom}
  .lab .at-mt tbody th{text-align:right}
  .lab .at-mt tbody tr.on th{color:var(--link)}
@@ -259,8 +259,10 @@
  .lab .rt-th{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
 -@media(max-width:600px){.lab .rt-l li{grid-template-columns:22px minmax(0,1fr) 44px}}
 +@media(max-width:600px){.lab .rt-l li{grid-template-columns:22px minmax(0,1fr) 64px 40px}.lab .rt-l li.rt-h .rx{visibility:hidden}}
- `;
- const addCSS=()=>{if(document.getElementById('labs-v4-css'))return;const s=document.createElement('style');s.id='labs-v4-css';s.textContent=css;document.head.appendChild(s)};
+ /* economía unitaria */
+ .lab .ue-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 18px;margin:12px 0 4px}
+ .lab .ue-fs{border:1px solid var(--rule);border-radius:10px;padding:8px 12px 12px;margin:0;min-width:0}
+@@ -132,7 +163,7 @@
  addCSS();
  /* forma de una clase o categoría, para no depender solo del color */
  const shape=(k,x,y,r,attrs)=>{if(k==='sq')return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" rx="1.5" ${attrs}/>`;if(k==='tri')return `<path d="M${x} ${y-r*1.2}L${x+r*1.1} ${y+r*.8}L${x-r*1.1} ${y+r*.8}Z" ${attrs}/>`;if(k==='dia')return `<path d="M${x} ${y-r*1.25}L${x+r*1.25} ${y}L${x} ${y+r*1.25}L${x-r*1.25} ${y}Z" ${attrs}/>`;return `<circle cx="${x}" cy="${y}" r="${r}" ${attrs}/>`};
@@ -269,7 +271,7 @@
  window.LABKIT=KIT;
  
  /* ---------- temperatura ---------- */
-@@ -121,7 +152,7 @@
+@@ -142,7 +173,7 @@
   el.innerHTML=head(el,'Temperatura: cómo elige la siguiente palabra','Las puntuaciones son ilustrativas, no salen de un modelo real. El cálculo sí es el real: softmax con temperatura y recorte top-p.')+`<p class="lt-p">Para aprender machine learning lo más importante es <b class="lt-w">…</b></p>
   <div class="lab-c">${rng('t','Temperatura T',.1,2,.05,1)}${rng('p','Top-p (núcleo)',.1,1,.05,1)}</div>
   <p class="lab-f">p<sub>i</sub> = e<sup>z<sub>i</sub>/T</sup> / Σ<sub>j</sub> e<sup>z<sub>j</sub>/T</sup></p>
@@ -278,7 +280,7 @@
   <p class="lt-s"></p>
   <div class="lbtns" style="margin-top:12px"><button type="button" class="lb" data-a="one">Muestrear</button><button type="button" class="lb ghost" data-a="many">Muestrear 20 veces</button><button type="button" class="lb ghost" data-a="greedy">Elegir la más probable</button><button type="button" class="lb ghost" data-a="reset">Restablecer los logits</button></div>
   <p class="lab-o">Cambia la temperatura o escribe otros logits y mira cómo se reparte la probabilidad. Después, muestrea.</p>`;
-@@ -130,18 +161,18 @@
+@@ -151,18 +182,18 @@
   const nucleus=p=>{const ord=p.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);const keep=new Set();let acc=0;for(const [v,i] of ord){keep.add(i);acc+=v;if(acc>=tp-1e-9)break}return keep};
   const Pn=()=>{const p=P(),k=nucleus(p),s=[...k].reduce((a,i)=>a+p[i],0);return p.map((v,i)=>k.has(i)?v/s:0)};
   const H=p=>-p.reduce((a,v)=>a+(v>0?v*Math.log2(v):0),0);
@@ -303,7 +305,7 @@
    o.textContent=msg;say(msg,150)});
   draw()};
  
-@@ -159,6 +190,8 @@
+@@ -180,6 +211,8 @@
   <div class="gd-g"><div class="fbox gd-m"><svg role="img" aria-label="Curva de pérdida"></svg></div><div><p class="mini-t">Pérdida en cada iteración</p><div class="fbox gd-s"><svg role="img" aria-label="Pérdida por iteración"></svg></div></div></div><p class="lab-o"></p>
   <details class="lab-alt"><summary>Ver las iteraciones en una tabla</summary><div class="gd-tb"></div></details>`;
   const sm=q(el,'.gd-m svg'),ss=q(el,'.gd-s svg'),C=()=>F[fn],eta=()=>ETA[ei];
@@ -312,7 +314,7 @@
   const near=w=>{for(const m of C().mins)if(Math.abs(w-m)<.01&&Math.abs(1-eta()*C().h(m))<1)return m;return null};
   const n=()=>path.length-1;
   const cycle=()=>{const k=n();return k>=4&&Math.abs(path[k]-path[k-2])<1e-6&&Math.abs(path[k]-path[k-1])>1e-3};
-@@ -202,11 +235,15 @@
+@@ -223,11 +256,15 @@
     for(let i=s0;i<path.length-1;i++){const w=path[i];if(isFinite(w))o+=`<circle cx="${X(cl(w))}" cy="${Y(c.f(w))}" r="3.5" class="pdot"/>`}
     o+=`<circle cx="${X(cl(w0))}" cy="${Y(c.f(w0))}" r="6" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 2"/>`;
     const w=path[n()];if(isFinite(w))o+=`<circle cx="${X(cl(w))}" cy="${Y(c.f(w))}" r="9" class="ball"/>`;
@@ -332,7 +334,7 @@
     const lw=path[n()];ss.setAttribute('aria-label',`Pérdida por iteración: empezó en ${Lf(c.f(w0))} y, tras ${n()} iteraciones, ${dead?'se ha disparado':'vale '+Lf(c.f(lw))}.`)}
    setR(el,'e',num(eta()),'η = '+num(eta()));setR(el,'w',num(w0,1),'w₀ = '+num(w0,1));
    q(el,'.lab-o').textContent=verdict();
-@@ -228,8 +265,7 @@
+@@ -249,8 +286,7 @@
  LABS.overfit=el=>{
   const LAM=[0,1e-4,1e-3,1e-2,1e-1,1],SEED=61;let seed=SEED,deg=3,li=0,tr=[],va=[],te=[],errs=[],tested=null;const say=sayer(el);
   el.innerHTML=head(el,'Sobreajuste: el grado del polinomio','Datos generados con una curva seno más ruido: 14 puntos para entrenar, 14 para validar y 60 de test guardados aparte. El grado se elige con la validación; el test se evalúa una sola vez, al final.')+`<div class="lab-c">${rng('d','Grado del polinomio',0,12,1,deg)}${rng('l','Regularización λ',0,5,1,li)}<div class="lbtns"><button type="button" class="lb ghost" data-a="new">Nuevos datos</button><button type="button" class="lb" data-a="test">Evaluar en test (una sola vez)</button></div></div>
@@ -342,7 +344,7 @@
   <p class="lab-o"></p><div class="of-t" aria-live="polite"></div>
   <p class="lab-note">Con solo 14 puntos de validación, la elección es ruidosa: pulsa «Nuevos datos» y verás que el mejor grado cambia de una muestra a otra. Con pocos datos, la validación cruzada da una elección más estable.</p>
   <details class="lab-alt"><summary>Ver los errores en una tabla</summary><div class="of-tb"></div></details>`;
-@@ -244,18 +280,20 @@
+@@ -265,18 +301,20 @@
   const lamTxt=()=>LAM[li]?num(LAM[li],4):'0';
   /* veredicto solo con entrenamiento y validación */
   const verdict=()=>{const [a,b]=errs[deg],best=Math.min(...errs.map(e=>e[1])),bd=errs.findIndex(e=>e[1]===best),abd=errs[bd][0];
@@ -370,7 +372,7 @@
     let d='';for(let x=0;x<=1.0001;x+=.01)d+=(d?'L':'M')+X(x).toFixed(1)+' '+Y(Math.sin(2*Math.PI*x)).toFixed(1);o+=`<path d="${d}" class="truth"/>`;
     va.forEach(([x,y])=>o+=`<circle cx="${X(x)}" cy="${Y(y)}" r="4" class="pte"/>`);tr.forEach(([x,y])=>o+=`<circle cx="${X(x)}" cy="${Y(y)}" r="4.6" class="ptr"/>`);
     d='';let pen=false;for(let x=0;x<=1.0001;x+=.004){const y=pred(w,x);if(Math.abs(y)>2.4){pen=false;continue}d+=(pen?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);pen=true}o+=`<path d="${d}" class="fit"/>`;sm.innerHTML=o;
-@@ -263,12 +301,15 @@
+@@ -284,12 +322,15 @@
     sm.setAttribute('aria-label',`Datos y polinomio de grado ${deg}: la curva ajustada tiene ${osc} ${osc===1?'giro':'giros'} entre 0 y 1; la función real, un seno, tiene 2.`)}
    {const Wd=se.clientWidth,Hd=se.clientHeight,ml=34,mr=10,mt=12,mb=26,cap=1.2,X=d=>ml+d/12*(Wd-ml-mr),Y=v=>Hd-mb-Math.min(v,cap)/cap*(Hd-mt-mb);let o=`<line x1="${ml}" x2="${Wd-mr}" y1="${Hd-mb}" y2="${Hd-mb}" class="ax"/><line x1="${ml}" x2="${ml}" y1="${mt}" y2="${Hd-mb}" class="ax"/>`;
     for(let d=0;d<=12;d+=Wd<380?4:2)o+=`<text x="${X(d)}" y="${Hd-8}" class="t s" text-anchor="middle">${d}</text>`;
@@ -391,7 +393,7 @@
    testBox();if(q(el,'details.lab-alt').open)tbl()};
   const tbl=()=>{q(el,'.of-tb').innerHTML=`<table class="lab-tbl"><caption>RMSE con λ = ${lamTxt()}</caption><thead><tr><th scope="col">Grado</th><th scope="col">Entrenamiento</th><th scope="col">Validación</th></tr></thead><tbody>${errs.map((e,d)=>`<tr${d===deg?' aria-current="true" style="font-weight:700"':''}><td>${d}</td><td>${num(e[0],3,true)}</td><td>${num(e[1],3,true)}</td></tr>`).join('')}</tbody></table>`};
   q(el,'details.lab-alt').addEventListener('toggle',tbl);
-@@ -288,9 +329,12 @@
+@@ -309,9 +350,12 @@
   <p class="mini-t" aria-hidden="true">Arquitectura</p>${radios('ly','Arquitectura',[['1','1 capa oculta'],['2','2 capas ocultas']],'1')}${rng('n','Neuronas por capa',1,16,1,neu)}${rng('lr','Tasa de aprendizaje',0,6,1,lri)}
   <div class="lbtns"><button type="button" class="lb" data-a="run">Entrenar</button><button type="button" class="lb ghost" data-a="reset">Reiniciar</button><button type="button" class="lb ghost" data-a="test" disabled>Evaluar en test (una sola vez)</button></div>
   <dl class="pg-st"><div><dt>Época</dt><dd data-s="e">0</dd></div><div><dt>Pérdida (entrenamiento)</dt><dd data-s="l">–</dd></div><div><dt>Exactitud (entrenamiento)</dt><dd data-s="a">–</dd></div><div><dt>Exactitud (validación)</dt><dd data-s="v">–</dd></div></dl>
@@ -405,7 +407,7 @@
   /* split: 60 % entrenamiento, 20 % validación, 20 % test */
   const gen=()=>{const r=rand(dseed),P=[];
    if(ds==='circle')for(let i=0;i<300;i++){const x=r()*2-1,y=r()*2-1,d=Math.hypot(x,y);if(Math.abs(d-.55)<.06)continue;P.push([x,y,d<.55?1:0])}
-@@ -308,23 +352,28 @@
+@@ -329,23 +373,28 @@
   const describe=()=>{const Z=Array(9).fill(0).map(()=>[0,0]);const N=30;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=(i+.5)/N*2-1,y=1-(j+.5)/N*2,p=fwd(x,y).at(-1)[0],z=Math.floor(j/N*3)*3+Math.floor(i/N*3);Z[z][p>.5?1:0]++}
    const B=ZN.filter((_,k)=>Z[k][1]>Z[k][0]),A=ZN.filter((_,k)=>Z[k][1]<=Z[k][0]);const list=a=>a.length===9?'todo el plano':a.length?a.join(', '):'ninguna zona';
    return `Lo que dibuja la red (en cada zona del plano, la clase que predice en la mayor parte): clase B (círculos) ${list(B)}; clase A (cuadrados) ${list(A)}.`};
@@ -439,7 +441,7 @@
   const setRun=(v,msg)=>{run=v;stopMsg=msg||'';if(v&&epoch>=MAXE)stopMsg='';q(el,'[data-a=run]').textContent=v?'Pausar':'Entrenar';if(v&&!raf)raf=requestAnimationFrame(loop);if(!v){draw(true);say(q(el,'.pg-d').textContent,300)}};
   const io=new IntersectionObserver(es=>{for(const e of es){vis=e.isIntersecting;if(vis&&run&&!raf)raf=requestAnimationFrame(loop)}},{threshold:.05});io.observe(el);
   const onVis=()=>{if(!el.isConnected){document.removeEventListener('visibilitychange',onVis);io.disconnect();return}if(!document.hidden&&run&&!raf)raf=requestAnimationFrame(loop)};document.addEventListener('visibilitychange',onVis);
-@@ -354,19 +403,21 @@
+@@ -375,19 +424,21 @@
   const row=i=>{const w=S[s],sc=w.map((_,j)=>causal&&j>i?-Infinity:score(i,j)),m=Math.max(...sc),e=sc.map(v=>v===-Infinity?0:Math.exp(v-m)),t=e.reduce((a,b)=>a+b);return e.map(v=>v/t)};
   const M=()=>S[s].map((_,i)=>row(i));
   const P=v=>Math.round(v*100);
@@ -468,7 +470,7 @@
   el.addEventListener('click',e=>{const t=e.target.closest('.tok');if(t){sel=+t.dataset.j;say(full(),150);return}
    const c=e.target.closest('.at-mt tbody tr');if(c&&e.target.closest('td:not(.msk)')){sel=+c.dataset.i;say(full(),150);return}
    const a=e.target.closest('[data-a]')?.dataset.a;if(a==='mask'){causal=!causal;e.target.closest('[data-a]').setAttribute('aria-pressed',causal);say((causal?'Máscara causal activada. ':'Máscara causal desactivada: cada palabra ve también las siguientes. ')+full())}
-@@ -378,7 +429,7 @@
+@@ -399,7 +450,7 @@
   /* Vectores ilustrativos de 24 dimensiones: una componente común (como en los embeddings reales, que son anisótropos),
      una por tema, otras por subtema y un poco de ruido fijo. La similitud se calcula con los vectores completos. */
   let sd=7;const rr=()=>(sd=sd*16807%2147483647)/2147483647;const V=o=>{const v=Array(24).fill(0);for(const k in o)v[k]=o[k];for(let i=18;i<24;i++)v[i]=(rr()-.5)*.5;return v};const Bc=.62;
@@ -477,7 +479,7 @@
   /* [título, tema, vector, posición en el mapa (x, y entre −1 y 1)] */
   const D=[['Receta de tortilla de patatas con cebolla','Cocina',V({0:Bc,1:1,5:1.1}),[-.78,.55]],['Cómo hacer un buen sofrito para el arroz','Cocina',V({0:Bc,1:1,6:1}),[-.5,.78]],['Postres fáciles sin horno','Cocina',V({0:Bc,1:1,7:1.1,16:.3}),[-.42,.42]],
    ['Crónica del partido de fútbol del domingo','Fútbol',V({0:Bc,2:1,8:1}),[.5,.78]],['El fuera de juego explicado con ejemplos','Fútbol',V({0:Bc,2:1,9:1,16:.3}),[.76,.5]],
-@@ -388,10 +439,11 @@
+@@ -409,10 +460,11 @@
   const cos=(a,b)=>{let s=0,na=0,nb=0;for(let i=0;i<a.length;i++){s+=a[i]*b[i];na+=a[i]**2;nb+=b[i]**2}return s/Math.sqrt(na*nb)};
   const TH=.5,K=3;let qi=0;const say=sayer(el);
   el.innerHTML=head(el,'Búsqueda semántica: recuperar por significado','Vectores ilustrativos de 24 dimensiones; los embeddings reales tienen cientos o miles. El mapa es una proyección aproximada a 2D: las similitudes de la lista se calculan con los vectores completos.')+`<p class="mini-t" aria-hidden="true">Elige una pregunta</p>${radios('q','Pregunta',Q.map((x,i)=>[String(i),x[0]]),'0','rq')}<p class="lab-o rt-o"></p>
@@ -492,7 +494,7 @@
   const sims=()=>D.map((d,i)=>[i,cos(Q[qi][1],d[2])]).sort((a,b)=>b[1]-a[1]);
   const f2=v=>num(v,2,true);
   const draw=()=>{const S=sims(),rank=new Map(S.map(([i],k)=>[i,k])),top=new Set(S.slice(0,K).filter(x=>x[1]>TH).map(x=>x[0])),sim=new Map(S);
-@@ -407,9 +459,9 @@
+@@ -428,9 +480,9 @@
     D.forEach((d,i)=>{if(top.has(i)){const [x,y]=P(d[3]);o+=`<line x1="${qp[0]}" y1="${qp[1]}" x2="${x}" y2="${y}" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/>`}});
     D.forEach((d,i)=>{const [x,y]=P(d[3]),[v,fb,sh]=T[d[1]],on=top.has(i);o+=shape(sh,x,y,on?12:10,`style="fill:var(${v},${fb})" stroke="${on?'var(--ink)':'var(--bg)'}" stroke-width="${on?3:2}"`)+`<text x="${x}" y="${y+(sh==='tri'?6:4.5)}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:${T[d[1]][3]}">${i+1}</text>`});
     o+=`<circle cx="${qp[0]}" cy="${qp[1]}" r="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle cx="${qp[0]}" cy="${qp[1]}" r="2.6" fill="var(--ink)"/>`;
@@ -504,8 +506,8 @@
    const n=top.size,best=S[0];
    const msg=n?`Se ${n===1?'recupera 1 documento':'recuperan '+n+' documentos'}: de los ${K} más parecidos, ${n===K?'los 3 superan':'solo '+(n===1?'1 supera':n+' superan')} la similitud de 0,5. ${n<K?'Es mejor pasar menos contexto que meter ruido. ':''}El primero es «${D[best[0]][0]}» (${f2(best[1])}).`:`Ningún documento supera 0,5 (el más parecido da ${f2(best[1])}): el asistente debe decir que no tiene información sobre eso, en lugar de inventar.`;
    q(el,'.rt-o').textContent=msg;return msg};
---- labs2.orig.js	2026-12-03 18:54:36.997547145 +0000
-+++ /home/user/elevate-app/src/vendor/labs2.js	2026-12-03 19:01:43.469907078 +0000
+--- labs2.orig.js
++++ /home/user/elevate-app/src/vendor/labs2.js
 @@ -1,10 +1,13 @@
  /* Generado por scripts/convertir.mjs a partir de la v5. No lo edites a mano: edita el origen y vuelve a convertir. */
  /* eslint-disable */
@@ -578,84 +580,21 @@
 +@media (forced-colors:active){.lab .fi .fband{fill:none;stroke:CanvasText}.lab .ag-t i{forced-color-adjust:none}}
  .lab .fr td,.lab .fr th{font-variant-numeric:tabular-nums}
  .lab .fr .ci{color:var(--muted);white-space:nowrap}
- `;
-@@ -114,6 +151,7 @@
-  el.innerHTML=K.head(el,'El bucle de un agente','Pregunta: «¿Cuánto costó el envío más caro de marzo?». Precios ilustrativos: 3 € por millón de tokens de entrada y 15 € por millón de salida.')+`
+ .lab .f-in{display:grid;gap:4px;font-size:.9375rem;font-weight:600;flex:1 1 200px}
+@@ -123,6 +160,7 @@
+  el.innerHTML=K.head(el,'El bucle de un agente','Pregunta: «¿Cuánto costó el envío más caro de marzo?». Tabla de tarifas del curso (tarifa-curso-2026-12, la del modelo que usa el curso 7; compruébala): 4 $ por millón de tokens de entrada y 20 $ de salida; con la caché activada, escribir cuesta 5 $ y leer 0,20 $ por millón.')+`
   <div class="lab-c">${rng('lim','Límite de llamadas al modelo',1,6,1,lim)}<div><p class="mini-t" aria-hidden="true">La herramienta buscar_pedidos</p>${radios('m','La herramienta buscar_pedidos',[['ok','Funciona'],['once','Falla una vez'],['always','Falla siempre']],'ok')}</div><div class="tgls">${tog('cache','Caché de prompts',false)}</div></div>
   <div class="lbtns"><button type="button" class="lb" data-a="step">Siguiente paso</button><button type="button" class="lb ghost" data-a="all">Ejecutar todo</button><button type="button" class="lb ghost" data-a="reset">Reiniciar</button></div>
 + <p class="ag-k" aria-hidden="true"><span><i class="ag-sys"></i>Instrucciones y herramientas (${SYS})</span><span><i class="ag-q"></i>Tu pregunta (${QT})</span><span><i class="ag-h"></i>Historial (crece en cada paso)</span><span><i class="ag-sys cache"></i>Leído de la caché</span></p><p class="lab-note" style="margin-top:2px">Cada barra son los tokens de entrada de una llamada, todas en la misma escala: lo que se reenvía crece con cada paso.</p>
-  <ol class="steps" aria-label="Traza del agente"></ol><dl class="pg-st ag-st"><div><dt>Llamadas al modelo</dt><dd data-s="c">0</dd></div><div><dt>Ejecuciones de herramientas</dt><dd data-s="x">0</dd></div><div><dt>Tokens de entrada</dt><dd data-s="ti">0</dd></div><div><dt>Tokens de salida</dt><dd data-s="to">0</dd></div><div><dt>Coste</dt><dd data-s="e">0 €</dd></div></dl><p class="lab-o"></p>
+  <ol class="steps" aria-label="Traza del agente"></ol><dl class="pg-st ag-st"><div><dt>Llamadas al modelo</dt><dd data-s="c">0</dd></div><div><dt>Ejecuciones de herramientas</dt><dd data-s="x">0</dd></div><div><dt>Tokens de entrada</dt><dd data-s="ti">0</dd></div><div><dt>Tokens de salida</dt><dd data-s="to">0</dd></div><div><dt>Coste</dt><dd data-s="e">0 $</dd></div></dl><p class="lab-o"></p>
   <p class="lab-note">Pensar y pedir una herramienta salen en la misma llamada al modelo. Quien ejecuta la herramienta es tu código, no el modelo; y cada llamada vuelve a enviar las instrucciones, las definiciones de las herramientas y todo el historial.</p>`;
   setR(el,'lim',String(lim),lim+' llamadas');
-@@ -126,7 +164,7 @@
+@@ -135,7 +173,7 @@
    return{ev,rows,calls,tools,tin,tout,cost,cut,done,got}};
   const maxIn=()=>{let h=0,m=0;for(const e of script(mode)){if(e.t==='call'){m=Math.max(m,SYS+QT+h);h+=e.out}else h+=e.tok}return m};
   const draw=()=>{const R=run(),mx=maxIn();
--  setHTML(q(el,'.steps'),R.rows.map(r=>r.t==='call'?`<li class="${r.ans?'st-ans':'st-call'}"><b>Llamada ${r.k} al modelo</b><span>Entrada: ${r.inp} tokens (${SYS} de instrucciones y herramientas, ${QT} de tu pregunta y ${r.hist} de historial)${r.cached?`, ${r.cached} leídos de la caché`:''}. Salida: ${r.out} tokens. Coste: ${num(r.c,5)} €.<i class="ag-bar" style="width:${(r.inp/mx*100).toFixed(1)}%" aria-hidden="true"></i>${r.ans?`Responde: «${r.ans}»`:`Piensa: «${r.think}»<br>Pide ejecutar: <code>${r.use}</code>`}</span></li>`
-+  setHTML(q(el,'.steps'),R.rows.map(r=>r.t==='call'?`<li class="${r.ans?'st-ans':'st-call'}"><b>Llamada ${r.k} al modelo</b><span>Entrada: ${r.inp} tokens (${SYS} de instrucciones y herramientas, ${QT} de tu pregunta y ${r.hist} de historial)${r.cached?`, ${r.cached} leídos de la caché`:''}. Salida: ${r.out} tokens. Coste: ${num(r.c,5)} €.<span class="ag-s" aria-hidden="true"><span class="ag-t" style="width:${(r.inp/mx*100).toFixed(1)}%"><i class="ag-sys${r.cached?' cache':''}" style="width:${(SYS/r.inp*100).toFixed(2)}%"></i><i class="ag-q" style="width:${(QT/r.inp*100).toFixed(2)}%"></i><i class="ag-h" style="width:${(r.hist/r.inp*100).toFixed(2)}%"></i></span><b class="ag-n">${num(r.inp,0)} tokens</b></span>${r.ans?`Responde: «${r.ans}»`:`Piensa: «${r.think}»<br>Pide ejecutar: <code>${r.use}</code>`}</span></li>`
+-  setHTML(q(el,'.steps'),R.rows.map(r=>r.t==='call'?`<li class="${r.ans?'st-ans':'st-call'}"><b>Llamada ${r.k} al modelo</b><span>Entrada: ${r.inp} tokens (${SYS} de instrucciones y herramientas, ${QT} de tu pregunta y ${r.hist} de historial)${r.cached?`, ${r.cached} leídos de la caché y ${r.inp-r.cached} escritos en ella`:cache?`, ${r.inp} escritos en la caché`:''}. Salida: ${r.out} tokens. Coste: ${num(r.c,5)} $.<i class="ag-bar" style="width:${(r.inp/mx*100).toFixed(1)}%" aria-hidden="true"></i>${r.ans?`Responde: «${r.ans}»`:`Piensa: «${r.think}»<br>Pide ejecutar: <code>${r.use}</code>`}</span></li>`
++  setHTML(q(el,'.steps'),R.rows.map(r=>r.t==='call'?`<li class="${r.ans?'st-ans':'st-call'}"><b>Llamada ${r.k} al modelo</b><span>Entrada: ${r.inp} tokens (${SYS} de instrucciones y herramientas, ${QT} de tu pregunta y ${r.hist} de historial)${r.cached?`, ${r.cached} leídos de la caché y ${r.inp-r.cached} escritos en ella`:cache?`, ${r.inp} escritos en la caché`:''}. Salida: ${r.out} tokens. Coste: ${num(r.c,5)} $.<span class="ag-s" aria-hidden="true"><span class="ag-t"><i class="ag-sys${r.cached?' cache':''}" style="width:${(SYS/r.inp*100).toFixed(2)}%"></i><i class="ag-q" style="width:${(QT/r.inp*100).toFixed(2)}%"></i><i class="ag-h" style="width:${(r.hist/r.inp*100).toFixed(2)}%"></i></span><b class="ag-n">${num(r.inp,0)} tokens</b></span>${r.ans?`Responde: «${r.ans}»`:`Piensa: «${r.think}»<br>Pide ejecutar: <code>${r.use}</code>`}</span></li>`
     :r.err?`<li class="st-err"><b>Error de herramienta</b><span>Tu código ejecuta <code>${r.name}</code>, captura el fallo y devuelve al modelo un resultado marcado como error, sin romper el bucle: <code>{"type": "tool_result", "is_error": true, "content": "${r.res}"}</code> (${r.tok} tokens al historial).</span></li>`
     :`<li class="st-tool"><b>Tu código ejecuta</b><span><code>${r.name}</code> → «${r.res}» (${r.tok} tokens que se añaden al historial).</span></li>`).join('')+(R.cut?`<li class="st-cut"><b>Corte por límite</b><span>Se ha alcanzado el límite de ${lim} ${lim===1?'llamada':'llamadas'} al modelo sin respuesta final. Tu código para el bucle y devuelve lo que hay: «No he podido terminar. ${R.got.length?'Lo que he conseguido: '+R.got.join('; ')+'.':'No he llegado a obtener datos.'}» Registra el corte y avisa a una persona.</span></li>`:''));
-   q(el,'[data-s=c]').textContent=R.calls;q(el,'[data-s=x]').textContent=R.tools;q(el,'[data-s=ti]').textContent=R.tin;q(el,'[data-s=to]').textContent=R.tout;q(el,'[data-s=e]').textContent=num(R.cost,4)+' €';
-@@ -185,38 +223,54 @@
-  const KEYS=['ap','tpr','fpr','ppv'];
-  const ci=()=>{const ds={ap:[],tpr:[],fpr:[],ppv:[]};for(let b=0;b<BS;b++){const a=met(G.A,tA,IA[b]),c=met(G.B,tB,IB[b]);for(const k of KEYS)if(isFinite(a[k]-c[k]))ds[k].push(a[k]-c[k])}const o={};for(const k of KEYS){const v=ds[k].sort((x,y)=>x-y);o[k]=v.length?[v[Math.floor(.025*v.length)],v[Math.ceil(.975*v.length)-1]]:[NaN,NaN]}return o};
-  const bA=met(G.A,0).base,bB=met(G.B,0).base;
-- el.innerHTML=head(el,'Equidad por grupos',`Clasificador de préstamos con datos sintéticos: 1 = devolvería el préstamo. ${N} personas por grupo; en esta muestra devolverían el ${pct(bA)} del grupo A y el ${pct(bB)} del grupo B. Las puntuaciones están calibradas en los dos grupos.`)+`
-+ el.innerHTML=head(el,'Equidad por grupos',`Clasificador de préstamos con datos sintéticos: 1 = devolvería el préstamo. ${N} personas por grupo; en esta muestra devolverían el ${pctF(bA)} del grupo A y el ${pctF(bB)} del grupo B. Las puntuaciones están calibradas en los dos grupos.`)+`
-  <div class="lab-c">${radios('mode','Tipo de umbral',[['one','Un umbral para todos'],['two','Un umbral por grupo']],'one')}
-  ${rng('a','Umbral común',.1,.9,.01,.5)}<div class="fb" hidden>${rng('b','Umbral del grupo B',.1,.9,.01,.5)}</div>${rng('m','Margen de tolerancia',2,10,1,mg)}</div>
-  <div class="fwarn"></div>
-- <div class="scroll"><table class="tbl stk fr"><caption class="sr">Métricas por grupo, diferencia e intervalo de confianza del 95 %</caption><thead><tr><th scope="col">Métrica</th><th class="num" scope="col">Grupo A</th><th class="num" scope="col">Grupo B</th><th class="num" scope="col">Diferencia A − B</th><th class="num" scope="col">IC 95 % (pts)</th></tr></thead><tbody></tbody></table></div>
-+ <p class="mini-t">Diferencia entre grupos (A − B), en puntos, con su intervalo de confianza del 95 %. La franja verde es el margen de tolerancia: se cumple si todo el intervalo cae dentro.</p>
-+ <div class="fi"><svg role="img" aria-label="Gráfico de intervalos de las diferencias entre grupos"></svg></div>
-+ <details class="lab-alt"><summary>Ver las métricas en una tabla</summary><div class="scroll"><table class="tbl stk fr"><caption class="sr">Métricas por grupo, diferencia e intervalo de confianza del 95 %</caption><thead><tr><th scope="col">Métrica</th><th class="num" scope="col">Grupo A</th><th class="num" scope="col">Grupo B</th><th class="num" scope="col">Diferencia A − B</th><th class="num" scope="col">IC 95 % (pts)</th></tr></thead><tbody></tbody></table></div></details>
-  <div class="checks" role="list" aria-label="Definiciones de equidad"></div><p class="lab-o"></p>
-  <p class="lab-note">Los intervalos de confianza salen de ${BS} remuestreos (bootstrap) de cada grupo. Solo se afirma «Se cumple» si todo el intervalo cae dentro del margen; si lo cruza, la diferencia no se distingue del ruido de la muestra.</p>
-  <details class="lab-alt"><summary>Ver la calibración por tramos de puntuación</summary><div class="fcal"></div></details>`;
-  const calib=()=>{const bins=[0,.2,.4,.6,.8,1.0001];const row=(D,lo,hi)=>{let n=0,y=0,s=0;for(let i=0;i<N;i++)if(D.S[i]>=lo&&D.S[i]<hi){n++;y+=D.Y[i];s+=D.S[i]}return n?[y/n,s/n,n]:[NaN,NaN,0]};
-   q(el,'.fcal').innerHTML=`<table class="lab-tbl"><caption>Calibración: con la misma puntuación, ¿devuelven en la misma proporción?</caption><thead><tr><th scope="col">Puntuación</th><th scope="col">A: puntuación media</th><th scope="col">A: devuelven</th><th scope="col">B: puntuación media</th><th scope="col">B: devuelven</th></tr></thead><tbody>${bins.slice(0,-1).map((lo,k)=>{const a=row(G.A,lo,bins[k+1]),b=row(G.B,lo,bins[k+1]);return `<tr><td>${num(lo,1,true)}–${num(Math.min(1,bins[k+1]),1,true)}</td><td>${pct(a[1])}</td><td>${pct(a[0])} (${a[2]})</td><td>${pct(b[1])}</td><td>${pct(b[0])} (${b[2]})</td></tr>`}).join('')}</tbody></table><p class="lab-note">En cada tramo, la proporción que devuelve se parece a la puntuación media en los dos grupos: las puntuaciones están calibradas. Aun así, con tasas base distintas, la calibración (o la paridad predictiva) y la igualdad de probabilidades no pueden cumplirse a la vez salvo con un clasificador perfecto (Kleinberg y otros, 2016; Chouldechova, 2017).</p>`};
-- const draw=()=>{raf=0;if(mode==='one')tB=tA;const a=met(G.A,tA),b=met(G.B,tB),C=ci(),m=mg/100,dp=x=>num(x*100,1)+' pts';
-+ /* v6: los intervalos (200 remuestreos) se recalculan al dejar de mover el control; mientras, se mueven los puntos */
-+ let Cc=null,ciT=0;const ciKey=()=>tA+'|'+tB;let ciK='';
-+ const draw=(quick)=>{raf=0;if(mode==='one')tB=tA;const a=met(G.A,tA),b=met(G.B,tB),m=mg/100,dp=x=>num(x*100,1,true)+' pts';
-+  if(!Cc||(!quick&&ciK!==ciKey())){Cc=ci();ciK=ciKey()}else if(ciK!==ciKey()){const d={};for(const k of KEYS){const old=Cc[k],c0=(old[0]+old[1])/2,nd=a[k]-b[k];d[k]=[old[0]-c0+nd,old[1]-c0+nd]}Cc=d;clearTimeout(ciT);ciT=setTimeout(()=>{Cc=null;say(draw(),300)},180)}
-+  const C=Cc;
-   setR(el,'a',num(tA,2,true),(mode==='one'?'umbral común ':'umbral A ')+num(tA,2,true));setR(el,'b',num(tB,2,true),'umbral B '+num(tB,2,true));setR(el,'m',mg+' puntos',mg+' puntos');
-   q(el,'.fb').hidden=mode==='one';q(el,'input[data-k=b]').value=tB;q(el,'label[for="'+q(el,'input[data-k=a]').id+'"]').textContent=mode==='one'?'Umbral común':'Umbral del grupo A';
-   const rows=[['Tasa de aprobación','ap'],['Verdaderos positivos (de quienes devolverían, aprobados)','tpr'],['Falsos positivos (de quienes no devolverían, aprobados)','fpr'],['Precisión (de los aprobados, devuelven)','ppv']];
--  q(el,'.fr tbody').innerHTML=rows.map(([n,k])=>`<tr><td>${n}</td><td class="num" data-l="Grupo A">${pct(a[k])}</td><td class="num" data-l="Grupo B">${pct(b[k])}</td><td class="num" data-l="Diferencia">${dp(a[k]-b[k])}</td><td class="num ci" data-l="IC 95 %">${num(C[k][0]*100,1)} a ${num(C[k][1]*100,1)}</td></tr>`).join('')+`<tr><td>Exactitud</td><td class="num" data-l="Grupo A">${pct(a.acc)}</td><td class="num" data-l="Grupo B">${pct(b.acc)}</td><td class="num" data-l="Diferencia">${dp(a.acc-b.acc)}</td><td class="num ci" data-l="IC 95 %">–</td></tr>`;
-+  q(el,'.fr tbody').innerHTML=rows.map(([n,k])=>`<tr><td>${n}</td><td class="num" data-l="Grupo A">${pctF(a[k])}</td><td class="num" data-l="Grupo B">${pctF(b[k])}</td><td class="num" data-l="Diferencia">${dp(a[k]-b[k])}</td><td class="num ci" data-l="IC 95 %">${num(C[k][0]*100,1,true)} a ${num(C[k][1]*100,1,true)}</td></tr>`).join('')+`<tr><td>Exactitud</td><td class="num" data-l="Grupo A">${pctF(a.acc)}</td><td class="num" data-l="Grupo B">${pctF(b.acc)}</td><td class="num" data-l="Diferencia">${dp(a.acc-b.acc)}</td><td class="num ci" data-l="IC 95 %">–</td></tr>`;
-   const st=k=>{const [lo,hi]=C[k];if(lo>=-m&&hi<=m)return 1;if(lo>m||hi<-m)return -1;return 0};
-   const eod=Math.min(st('tpr'),st('fpr'))===-1?-1:(st('tpr')===1&&st('fpr')===1?1:0);
-   const ck=[['Paridad demográfica','misma tasa de aprobación',st('ap')],['Igualdad de oportunidades','misma tasa de verdaderos positivos',st('tpr')],['Igualdad predictiva','misma tasa de falsos positivos',st('fpr')],['Igualdad de probabilidades','mismas tasas de verdaderos y de falsos positivos: oportunidades e igualdad predictiva a la vez',eod],['Paridad predictiva','misma precisión: de los aprobados, devuelven en la misma proporción',st('ppv')]];
-   const LB={1:'Se cumple',0:'No se puede afirmar',[-1]:'No se cumple'};
--  q(el,'.checks').innerHTML=ck.map(([t,s,v])=>`<span role="listitem" class="${v===1?'ok':v===-1?'ko':'un'}"><b>${LB[v]}</b> · ${t} <small>(${s}, con un margen de ${mg} puntos${v===0?'; el intervalo de confianza cruza el margen':''})</small></span>`).join('');
-+  /* v6: gráfico de intervalos: una fila por métrica, punto = diferencia, bigote = IC 95 %, franja = ±margen alrededor de 0 */
-+  {const sv=q(el,'.fi svg'),Wd=sv.clientWidth||600,narrow=Wd<520,lw=narrow?0:230,sw=narrow?0:120,rh=narrow?58:40,top=8,R=rows,Hd=top+R.length*rh+26;sv.setAttribute('height',Hd);sv.style.height=Hd+'px';
-+   const lo=-.4,hi=.4,X=v=>lw+(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(Wd-lw-sw-10);let o=`<rect class="fband" x="${X(-m)}" y="${top-4}" width="${X(m)-X(-m)}" height="${R.length*rh+4}"/>`;
-+   [-.4,-.2,0,.2,.4].forEach(v=>o+=`<line class="gl" x1="${X(v)}" x2="${X(v)}" y1="${top}" y2="${top+R.length*rh}"/><text class="tk" x="${X(v)}" y="${Hd-6}" text-anchor="middle">${v>0?'+':''}${num(v*100,0)}</text>`);
-+   o+=`<line class="z" x1="${X(0)}" x2="${X(0)}" y1="${top-4}" y2="${top+R.length*rh}"/>`;
-+   R.forEach(([n,k],i)=>{const d=a[k]-b[k],[l,h]=C[k],v=st(k),cy=top+i*rh+(narrow?36:rh/2),cls=v===1?'ok':v===-1?'ko':'un',short=n.replace(/ \(.*\)/,'');
-+    o+=narrow?`<text class="lbl" x="0" y="${top+i*rh+14}">${short}</text><text class="st ${cls}" x="${Wd}" y="${top+i*rh+14}" text-anchor="end">${v===1?'✓ Se cumple':v===-1?'✕ No se cumple':'? No se puede afirmar'}</text>`:`<text class="lbl" x="0" y="${cy+4}">${short}</text><text class="st ${cls}" x="${Wd}" y="${cy+4}" text-anchor="end">${v===1?'✓ Se cumple':v===-1?'✕ No se cumple':'? No se puede afirmar'}</text>`;
-+    o+=`<line class="wh ${cls}" x1="${X(l)}" x2="${X(h)}" y1="${cy}" y2="${cy}"/><line class="wh ${cls}" x1="${X(l)}" x2="${X(l)}" y1="${cy-5}" y2="${cy+5}"/><line class="wh ${cls}" x1="${X(h)}" x2="${X(h)}" y1="${cy-5}" y2="${cy+5}"/>`+(cls==='ok'?`<circle class="pt-ok" cx="${X(d)}" cy="${cy}" r="6"/>`:cls==='ko'?`<rect class="pt-ko" x="${X(d)-5.5}" y="${cy-5.5}" width="11" height="11" transform="rotate(45 ${X(d)} ${cy})"/>`:`<circle class="pt-un" cx="${X(d)}" cy="${cy}" r="5.5"/>`)});
-+   sv.innerHTML=o;sv.setAttribute('aria-label','Diferencias entre grupos con su intervalo de confianza y un margen de ±'+mg+' puntos: '+R.map(([n,k])=>`${n.replace(/ \(.*\)/,'')} ${dp(a[k]-b[k])} (de ${num(C[k][0]*100,1,true)} a ${num(C[k][1]*100,1,true)})`).join('; ')+'.')}
-+  q(el,'.checks').innerHTML=ck.map(([t,s,v])=>`<span role="listitem" class="${v===1?'ok':v===-1?'ko':'un'}"><b><i class="ic" aria-hidden="true">${v===1?'✓':v===-1?'✕':'?'}</i>${LB[v]}</b> · ${t} <small>(${s}, con un margen de ${mg} puntos${v===0?'; el intervalo de confianza cruza el margen':''})</small></span>`).join('');
-   const nOk=ck.filter(x=>x[2]===1).length,nUn=ck.filter(x=>x[2]===0).length,nKo=ck.filter(x=>x[2]===-1).length,triv=Math.min(a.tpr-a.fpr,b.tpr-b.fpr)<.15;
-   const ratio=Math.min(a.ap,b.ap)/Math.max(a.ap,b.ap);
-   let msg=nOk===5?(triv?'Se cumplen las cinco, pero solo porque el clasificador apenas distingue: aprueba a casi todos o a casi nadie.':'Se cumplen las cinco con este margen.'):`Con un margen de ${mg} puntos, de las 5 definiciones: ${nOk} se ${nOk===1?'cumple':'cumplen'}, ${nKo} no${nUn?` y en ${nUn} no se puede afirmar nada, porque la diferencia observada cabe dentro del ruido`:''}.`;
--  msg+=` Con tasas base distintas (A ${pct(bA)}, B ${pct(bB)}) y un clasificador que distingue, no se pueden cumplir todas a la vez: tasa de aprobación = FP + (VP − FP) × tasa base, así que si VP y FP se igualan entre grupos, la aprobación tiene que diferir. Hay que decidir cuál importa en cada caso y documentarlo.`;
-+  msg+=` Con tasas base distintas (A ${pctF(bA)}, B ${pctF(bB)}) y un clasificador que distingue, no se pueden cumplir todas a la vez: tasa de aprobación = FP + (VP − FP) × tasa base, así que si VP y FP se igualan entre grupos, la aprobación tiene que diferir. Hay que decidir cuál importa en cada caso y documentarlo.`;
-   msg+=` Razón entre tasas de aprobación: ${num(ratio,2,true)} (la regla de los cuatro quintos, usada en EE. UU., pide al menos 0,80).`;
-   q(el,'.lab-o').textContent=msg;
-   setHTML(q(el,'.fwarn'),mode==='two'?'<p class="lab-warn"><b>Atención:</b> un umbral por grupo sirve aquí para ver el conflicto entre métricas; no es una receta. Usar el grupo (un atributo protegido) en la decisión puede ser discriminación directa, ilegal en muchos contextos: en la UE, por ejemplo, en el acceso a bienes y servicios, incluido el crédito. Consulta con el área jurídica y prioriza corregir los datos y las etiquetas.</p>':'');
-   return ck.map(([t,,v])=>`${t}: ${LB[v].toLowerCase()}`).join('. ')+'.'};
-- const later=()=>{if(!raf)raf=requestAnimationFrame(()=>{say(draw(),900)})};
-+ const later=()=>{if(!raf)raf=requestAnimationFrame(()=>{say(draw(true),900)})};
-  el.addEventListener('input',e=>{const k=e.target.dataset.k;if(k==='a'){tA=+e.target.value;later()}if(k==='b'){tB=+e.target.value;later()}if(k==='m'){mg=+e.target.value;later()}});
-  onRadio(el,(k,v)=>{if(k!=='mode')return;mode=v;if(v==='two')tB=tA;say((v==='two'?'Un umbral por grupo. Aviso legal debajo. ':'Un umbral para todos. ')+draw(),200)});
-- q(el,'details.lab-alt').addEventListener('toggle',calib,{once:true});
-+ qa(el,'details.lab-alt')[1].addEventListener('toggle',calib,{once:true});
-+ K.live(q(el,'.fi'),()=>draw());
-  draw()};
- })();
- 
+   q(el,'[data-s=c]').textContent=R.calls;q(el,'[data-s=x]').textContent=R.tools;q(el,'[data-s=ti]').textContent=R.tin;q(el,'[data-s=to]').textContent=R.tout;q(el,'[data-s=e]').textContent=num(R.cost,4)+' $';

@@ -1,11 +1,12 @@
 import {defineConfig} from 'vite';
 import {svelte} from '@sveltejs/vite-plugin-svelte';
 import precargaVista from './scripts/precarga-vista.js';
+import plantillasZip from './scripts/plantillas-zip.mjs';
 
 /* Sitio estático con rutas relativas (se sirve dentro de un iframe, sin servidor). */
 export default defineConfig({
   base: './',
-  plugins: [svelte(), precargaVista()],
+  plugins: [svelte(), precargaVista(), plantillasZip()],
   build: {
     outDir: 'dist',
     target: 'es2022',

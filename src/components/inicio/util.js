@@ -7,7 +7,7 @@ import {ISO_VIEWBOX, ISO_PATHS, ISO_STOPS} from '../isotipo-data.js';
 import {WM_PATHS, WM_ACCENT, ACADEMY_PATH} from '../logo-data.js';
 
 /* nombre del tipo de elemento, en minúscula para frases y con mayúscula para antetítulos */
-export const TIPO = {lectura: 'Lectura', practica: 'Cuestionario de práctica', lab: 'Laboratorio', recurso: 'Recurso', quiz: 'Cuestionario calificado', examen: 'Examen final', proyecto: 'Proyecto'};
+export const TIPO = {cuaderno: 'Cuaderno', lectura: 'Lectura', practica: 'Cuestionario de práctica', lab: 'Laboratorio', recurso: 'Recurso', quiz: 'Cuestionario calificado', examen: 'Examen final', proyecto: 'Proyecto'};
 export const tipoDe = e => e.type === 'recurso' && e.it ? ({video: 'Vídeo', course: 'Curso externo', report: 'Informe', project: 'Proyecto guiado', practice: 'Práctica', read: 'Lectura externa', paper: 'Artículo', seminar: 'Seminario'}[e.it.t] || 'Recurso') : TIPO[e.type] || 'Elemento';
 
 /* número de la semana de tu plan (1 = la de tu primera actividad) */

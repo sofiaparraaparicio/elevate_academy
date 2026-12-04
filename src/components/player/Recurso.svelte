@@ -5,7 +5,8 @@
 <script>
   import Button from '../ui/Button.svelte';
   import Chip from '../ui/Chip.svelte';
-  import {A, cu, g, datos, say} from '../../lib/store.svelte.js';
+  import {A, cu, g, datos, say, textos, cargarTextos} from '../../lib/store.svelte.js';
+  cargarTextos();
   import {recLabel} from '../../lib/curso.js';
   import {fmt, NB} from '../../lib/util.js';
   let {mi, e, r} = $props();
@@ -15,7 +16,8 @@
   const host = $derived.by(() => {try {return it.url ? new URL(it.url).hostname.replace(/^www\./, '') : ''} catch (er) {return ''}});
   const ps = $derived(cu.partsOf(it));
   const hechas = $derived(cu.partsDone(it));
-  const req = $derived(cu.RS().has(it.id));
+  const er = $derived(cu.estadoRecurso(it));
+  const req = $derived(er.req);
   const known = $derived(!!g('known:' + it.id) && cu.studied(it) < 1);
   const parte = (j, on) => {A.markPart(it.id, j, on); say(on ? `Parte ${j + 1} hecha.` : `Parte ${j + 1} pendiente.`)};
   $effect(() => {pl.propio = !!it.url; return () => {pl.propio = false}});
@@ -24,11 +26,12 @@
 <div class="rec">
   <p class="tags">
     {#if cs}<Chip tone="accent">Curso en Coursera{it.pago ? ' · de pago' : ''}</Chip>{:else}<Chip>{recLabel(it)}</Chip>{#if it.pago}<Chip tone="warn">De pago</Chip>{/if}{/if}
-    <Chip tone={req ? 'dark' : 'default'}>{req ? 'Obligatorio en tu ruta' : 'Optativo'}</Chip>
+    <Chip tone={req ? 'dark' : 'default'}>{er.etq}</Chip>
     <Chip>≈{NB}{fmt(it.h, 1)}{NB}h</Chip>
   </p>
+  {#if er.alt}<p class="alt">{er.alt}</p>{/if}
   {#if it.by}<p class="by">{it.by}</p>{/if}
-  {#if it.note}<p class="note">{it.note}</p>{/if}
+  {#if textos.cargados && it.note}<p class="note">{it.note}</p>{/if}
   {#if it.url}
     <div class="acts">
       <Button href={it.url} target="_blank" rel="noopener">
@@ -37,7 +40,7 @@
       </Button>
     </div>
   {/if}
-  {#if it.links}<p class="xl">{#each it.links as [l, u]}<a href={u} target="_blank" rel="noopener">{l}<span class="sr"> (se abre en otra pestaña)</span></a>{/each}</p>{/if}
+  {#if textos.cargados && it.links}<p class="xl">{#each it.links as [l, u]}<a href={u} target="_blank" rel="noopener">{l}<span class="sr"> (se abre en otra pestaña)</span></a>{/each}</p>{/if}
 
   {#if ps}
     <fieldset class="partes">
@@ -59,6 +62,7 @@
 </div>
 
 <style>
+  .alt{font-size:var(--fs-sm);color:var(--ink-2);margin-top:6px}
   .rec{display:grid;gap:var(--sp-4);max-width:66ch}
   .tags{display:flex;flex-wrap:wrap;gap:8px}
   .by{font-weight:700;color:var(--ink-2)}

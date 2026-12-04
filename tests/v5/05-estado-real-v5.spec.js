@@ -46,7 +46,7 @@ test('estado real de la v5 en localStorage: se abre en la v6 sin perder nada', a
   sinPerdidas(await raw(page), P5);
   sinPerdidas(await raw(page, LSN), N5);
   const nuevas = Object.keys((await raw(page)).r).filter(k => !(k in P5.r));
-  for (const k of nuevas) expect(k).toMatch(/^(mig:v6|labc:|lastc:|cel:|last$|cstart:|act:)/);
+  for (const k of nuevas) expect(k).toMatch(/^(mig:v6|mig:v7|gratis$|pjok:|labc:|lastc:|cel:|last$|cstart:|act:)/);
 });
 
 test('estado real de la v5 en la nube: un dispositivo nuevo lo recupera entero, también lo compartido', async ({browser}) => {

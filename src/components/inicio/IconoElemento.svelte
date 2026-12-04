@@ -13,6 +13,8 @@
     <path d="M9.5 3.5h5M10.5 3.5v5.2L5.3 18a1.6 1.6 0 0 0 1.4 2.4h10.6a1.6 1.6 0 0 0 1.4-2.4l-5.2-9.3V3.5" /><path d="M7.8 14.5h8.4" />
   {:else if tipo === 'recurso'}
     <rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m10.5 9.5 4 2.5-4 2.5Z" />
+  {:else if tipo === 'cuaderno'}
+    <path d="M5 3.5h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5Z" /><path d="M9 3.5v17M12 8.5l3 2.5-3 2.5M13 16.5h3" />
   {:else if tipo === 'quiz'}
     <path d="M9 6.5h10M9 12h10M9 17.5h10" /><path d="m4 6.5 1 1 2-2M4 12l1 1 2-2M4 17.5l1 1 2-2" />
   {:else if tipo === 'examen'}

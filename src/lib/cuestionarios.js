@@ -25,9 +25,23 @@ export function crearCuestionarios(ctx) {
   const scoreOf = S => S.qids.filter(q => {const x = qById(q); return x && S.ans[q] === x.a}).length;
   const markWrong = (qid, right) => s('wrong:' + qid, right ? null : TODAY());
   const wrongOf = mid => cu.poolOf(mid).filter(x => g('wrong:' + x.qid));
+  /* bancos separados (v7): la práctica usa las preguntas «práctica»; el calificado del módulo y el examen, las «calificadas»
+     de los temas de tu ruta (sin código en la ruta de negocio). Sin marcas de uso en el curso, todas valen para todo. */
+  /* elige n preguntas evitando las ya vistas (vistas: Set de qids) mientras queden; repartidas entre temas si porTema */
+  const elegir = (all, vistas, n, porTema) => {
+    let cand = rshuffle(all.filter(x => !vistas.has(x.qid)), rnd); if (cand.length < n) cand = cand.concat(rshuffle(all.filter(x => vistas.has(x.qid)), rnd).slice(0, n - cand.length));
+    if (!porTema) return cand.slice(0, n).map(x => x.qid);
+    const fresh = cand.filter(x => !vistas.has(x.qid)), old = cand.filter(x => vistas.has(x.qid)), out = [];
+    for (const grupo of [fresh, old]) {
+      const by = new Map(); grupo.forEach(x => {const t = Number.isInteger(x.t) ? x.t : -1; if (!by.has(t)) by.set(t, []); by.get(t).push(x)});
+      const groups = rshuffle([...by.values()], rnd);
+      while (out.length < n) {let any = false; for (const gq of groups) if (gq.length && out.length < n) {out.push(gq.shift()); any = true} if (!any) break}
+    }
+    return out.map(x => x.qid);
+  };
 
   /* ---------- (a) práctica de una lectura: 2 preguntas del tema, corrección al momento ---------- */
-  const chkQids = (mid, T, round) => {const qs = cu.poolOf(mid).filter(x => x.t === T.k); if (!qs.length) return []; const n = Math.min(2, qs.length), st = (round * 2) % qs.length; return [...Array(n)].map((_, i) => qs[(st + i) % qs.length].qid)};
+  const chkQids = (mid, T, round) => {const qs = cu.practicaOf(mid).filter(x => x.t === T.k); if (!qs.length) return []; const n = Math.min(2, qs.length), st = (round * 2) % qs.length; return [...Array(n)].map((_, i) => qs[(st + i) % qs.length].qid)};
   const chkKey = (mid, T) => `chk:${mid}:${T.tk}`;
   const chkSession = (mid, T) => QS[chkKey(mid, T)] || (QS[chkKey(mid, T)] = {qids: chkQids(mid, T, 0), ans: {}, round: 0});
   const chkMore = (mid, T) => {const k = chkKey(mid, T), r = ((QS[k] && QS[k].round) || 0) + 1; return QS[k] = {qids: chkQids(mid, T, r), ans: {}, round: r}};
@@ -35,7 +49,7 @@ export function crearCuestionarios(ctx) {
   const markRead = (mid, T, on) => {if (on) s(`tc:${mid}:${T.tk}`, {d: '', ok: 0, n: 0, read: 1}); else {s(`tc:${mid}:${T.tk}`, null); if (T.alt) s(`tc:${mid}:${T.alt}`, null)}};
 
   /* ---------- (b) práctica libre ---------- */
-  const pracStart = (mid, fallos = false) => {let qs = cu.poolOf(mid); if (fallos) qs = qs.filter(x => g('wrong:' + x.qid)); return QS['prac:' + mid] = {qids: rshuffle(qs, rnd).slice(0, 8).map(x => x.qid), ans: {}, fallos}};
+  const pracStart = (mid, fallos = false) => {let qs = fallos ? cu.poolOf(mid).filter(x => g('wrong:' + x.qid)) : cu.practicaOf(mid); return QS['prac:' + mid] = {qids: rshuffle(qs, rnd).slice(0, 8).map(x => x.qid), ans: {}, fallos}};
 
   /* ---------- (c) test de diagnóstico ---------- */
   const diagSession = mid => {const ids = cu.temasOf(mid) && ctx.IDX[mid] && ctx.IDX[mid].diag; if (!ids) return null; return QS['diag:' + mid] || (QS['diag:' + mid] = {qids: ids.slice(), ans: {}})};
@@ -54,12 +68,8 @@ export function crearCuestionarios(ctx) {
 
   /* ---------- (d) examen final y «Ya lo domino»: 10 preguntas de todos los temas, distintas del último intento ---------- */
   const makeForm = mid => {
-    const all = cu.poolOf(mid), l = cu.lastAtt(mid), ex = new Set(l ? l.q : []), n = Math.min(10, all.length);
-    let cand = rshuffle(all.filter(x => !ex.has(x.qid)), rnd); if (cand.length < n) cand = cand.concat(rshuffle(all.filter(x => ex.has(x.qid)), rnd).slice(0, n - cand.length));
-    const by = new Map(); cand.forEach(x => {const t = Number.isInteger(x.t) ? x.t : -1; if (!by.has(t)) by.set(t, []); by.get(t).push(x)});
-    const groups = rshuffle([...by.values()], rnd), out = [];
-    while (out.length < n) {let any = false; for (const gq of groups) if (gq.length && out.length < n) {out.push(gq.shift()); any = true} if (!any) break}
-    return out.map(x => x.qid);
+    const mi = mIdx(mid), all = cu.examPool(mi), vistas = new Set(cu.attempts(mid).flatMap(a => a.q || []));
+    return elegir(all, vistas, Math.min(10, all.length), true);
   };
   const draftKey = mid => 'umachina-borrador-' + mid;
   const draft = mid => {const d = ctx.session.get(draftKey(mid)); return obj(d) ? d : {}};
@@ -87,9 +97,7 @@ export function crearCuestionarios(ctx) {
   const mqDraftKey = (mid, md) => `umachina-borrador-${mid}-${md}`;
   const mqDraft = (mid, md) => {const d = ctx.session.get(mqDraftKey(mid, md)); return obj(d) ? d : {}};
   const setMqDraft = (mid, md, qid, k) => {const d = mqDraft(mid, md); d[qid] = k; ctx.session.set(mqDraftKey(mid, md), d); return d};
-  const mqForm = (mi, md) => {const mo = cu.modOf(mi, md), all = mo ? mo.pool : [], s0 = cu.mqStatus(mi, md), ex = new Set(s0.last ? s0.last.q : []), n = Math.min(5, all.length);
-    let cand = rshuffle(all.filter(x => !ex.has(x.qid)), rnd); if (cand.length < n) cand = cand.concat(rshuffle(all.filter(x => ex.has(x.qid)), rnd).slice(0, n - cand.length));
-    return cand.slice(0, n).map(x => x.qid)};
+  const mqForm = (mi, md) => {const all = cu.quizPool(mi, md), s0 = cu.mqStatus(mi, md), vistas = new Set(s0.at.flatMap(a => a.q || [])); return elegir(all, vistas, Math.min(5, all.length), false)};
   const mqStart = (mi, md) => {const mid = M[mi].id, s0 = cu.mqStatus(mi, md); if (s0.cur || s0.lock > ctx.nowMs()) return false; const q = mqForm(mi, md); if (!q.length) return false; s(`mqc:${mid}:${md}`, {q, s: ctx.nowMs()}); ctx.session.set(mqDraftKey(mid, md), null); delete QS[`warn:mq:${mid}|${md}`]; if (!g('cstart:' + mid)) s('cstart:' + mid, TODAY()); return true};
   const mqSend = (mi, md) => {
     const mid = M[mi].id, cur = g(`mqc:${mid}:${md}`), wk = `warn:mq:${mid}|${md}`; if (!cur) return null; const d = mqDraft(mid, md), na = cur.q.filter(q => d[q] != null).length;
@@ -104,7 +112,7 @@ export function crearCuestionarios(ctx) {
 
   /* ---------- (f) REPETIR: repaso de 3 preguntas (primero las falladas); con 2 aciertos el siguiente se aleja ---------- */
   const scheduleRev = mid => {if (!g('rev:' + mid)) s('rev:' + mid, {step: 0, base: TODAY(), next: addDays(TODAY(), REV[0]), last: ''})};
-  const revStart = mid => {const pool = cu.poolOf(mid), w = rshuffle(pool.filter(x => g('wrong:' + x.qid)), rnd), rest = rshuffle(pool.filter(x => !g('wrong:' + x.qid)), rnd); return QS['rev:' + mid] = {qids: w.concat(rest).slice(0, 3).map(x => x.qid), ans: {}}};
+  const revStart = mid => {const pool = cu.practicaOf(mid), w = rshuffle(pool.filter(x => g('wrong:' + x.qid)), rnd), rest = rshuffle(pool.filter(x => !g('wrong:' + x.qid)), rnd); return QS['rev:' + mid] = {qids: w.concat(rest).slice(0, 3).map(x => x.qid), ans: {}}};
   const revFinish = mid => {
     const S = QS['rev:' + mid], r = g('rev:' + mid); if (!S || !r) return null; const ok = scoreOf(S), n = S.qids.length, t = TODAY(), pass = ok >= Math.ceil(n * 2 / 3);
     let step = r.step, next = addDays(t, 1);
@@ -123,6 +131,6 @@ export function crearCuestionarios(ctx) {
   const clearAll = () => {for (const k in QS) delete QS[k]; M.forEach(m => ctx.session.set(draftKey(m.id), null))};
 
   return {QS, qById, optOrder, answered, scoreOf, markWrong, wrongOf, chkQids, chkSession, chkMore, markRead, pracStart, diagSession, answer,
-    makeForm, draft, setDraft, startTest, submitTest, warned, mqForm, mqDraft, setMqDraft, mqStart, mqSend, mqWarned,
+    elegir, makeForm, draft, setDraft, startTest, submitTest, warned, mqForm, mqDraft, setMqDraft, mqStart, mqSend, mqWarned,
     scheduleRev, revStart, revFinish, revClose, repasar, correccion, resetTransient, clearAll, session: k => QS[k], list};
 }

@@ -6,6 +6,7 @@
   import ElFila from './ElFila.svelte';
   import {fechaCorta} from './util.js';
   import {TODAY} from '../../lib/fechas.js';
+  import {plantillasDe} from '../../lib/plantillas.js';
   let {mi} = $props();
   const c = $derived(cu.courseStat(mi));
   const dl = $derived(c.inR ? cu.deadlines(mi) : {});
@@ -15,7 +16,7 @@
   const ini = () => {const s0 = cu.resumeEl(mi); return new Set([s0 ? s0.mod : cu.structOf(mi).mods[0]?.id])};
   let abiertos = $state(ini());
   const toggle = (id, ev) => {const n = new Set(abiertos); ev.currentTarget.open ? n.add(id) : n.delete(id); abiertos = n};
-  const resumen = md => {const r = cu.modCounts(md); return [...r.parts, dur(r.min)].join(' · ')};
+  const resumen = md => {const r = cu.modCounts(md); return [...r.parts, dur(r.min)].join(' · ') + (r.opt ? ` · ${r.opt} ${r.opt === 1 ? 'opcional' : 'opcionales'}` : '')};
 </script>
 
 <h2 class="h">Programa del curso <span class="fine">{nm} {nm === 1 ? 'módulo' : 'módulos'}{c.st.mods.some(x => x.final) ? ' y evaluación final' : ''}</span></h2>
@@ -42,15 +43,23 @@
           <details class="apr"><summary>Lo que aprenderás en este módulo</summary><ul>{#each md.aprenderas as x}<li>{@html x}</li>{/each}</ul></details>
         {/if}
         <ol class="els">
-          {#each md.els as e (e.key)}<ElFila {mi} {e} siguiente={e === sig} />{/each}
+          {#each md.els as e (e.key)}<ElFila {mi} {e} siguiente={e === sig} opcional={c.inR && !c.scope.includes(e)} />{/each}
           {#each md.cont || [] as x}<ElFila {mi} e={x.e} cont={x} />{/each}
         </ol>
+        {#if plantillasDe(md).length}
+          <div class="plant"><p class="ph">Plantillas de trabajo</p>
+            <ul>{#each plantillasDe(md) as [f, t] (f)}<li><a href="plantillas/{f}" download>{t}</a> <span class="fine">({f.endsWith('.csv') ? 'hoja de cálculo' : 'Markdown'})</span></li>{/each}</ul>
+          </div>
+        {/if}
       </div>
     </details>
   {/each}
 </div>
 
 <style>
+  .plant{margin-top:var(--sp-4);padding:12px 14px;border-radius:var(--r-m);background:var(--surf)}
+  .ph{font-weight:700;font-size:var(--fs-sm)}
+  .plant ul{margin:6px 0 0;padding-left:1.2em;display:grid;gap:4px;font-size:var(--fs-sm)}
   .h{font-size:var(--fs-2xl);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:var(--sp-4)}
   .h .fine{font-family:var(--font-text);font-weight:500;letter-spacing:0}
   .mods{border:1px solid var(--rule);border-radius:var(--r-l);background:var(--card);box-shadow:var(--elev-1);overflow:hidden}

@@ -2,7 +2,14 @@
    (de localStorage, de la nube o de un archivo importado). Mismas reglas que la v5 más las claves nuevas de la v6:
    labc:<curso>:<lab>   laboratorio hecho dentro de ese curso (la marca de laboratorio cuenta por curso)
    lastc:<curso>        último elemento visitado de ese curso («módulo/elemento»), para «Reanudar»
-   cel:<id>             momento de cierre ya mostrado (marca de tiempo), para no repetirlo */
+   cel:<id>             momento de cierre ya mostrado (marca de tiempo), para no repetirlo
+   Claves nuevas de la v7:
+   gratis               «Solo recursos gratuitos» (1/0)
+   nbc:<curso>:<módulo> cuaderno del módulo hecho
+   rubn:<curso>:<j>     autoevaluación con la rúbrica sin código (rubrica.negocio)
+   pjok:<curso>         proyecto aprobado con la rúbrica de la v6 (la v7 añadió criterios)
+   entok:<curso>        entrega del proyecto aprobada en la revisión entre estudiantes (servidor)
+   alfa                 datos del registro de alfabetización en IA (rol, herramientas, normas, fechas) */
 import {has, obj} from './util.js';
 import {isDate} from './fechas.js';
 
@@ -54,6 +61,12 @@ export function crearValidadores({M, ROUTES, LABINFO}) {
     [/^act:(\d{4}-W\d{2}):[\w:.-]{1,80}$/, v => v === 1 ? 1 : undefined],
     [/^plan:(\d{4}-W\d{2})$/, v => obj(v) && int(v.m, 0, M.length - 1) !== undefined ? {m: v.m, goal: str(v.goal, 200) || ''} : undefined],
     [/^rub:(m\d{1,2}):\d$/, (v, m) => MIDS.has(m[1]) ? int(v, 0, 2) : undefined],
+    /* v7 */
+    [/^rubn:(m\d{1,2}):\d$/, (v, m) => MIDS.has(m[1]) ? int(v, 0, 2) : undefined],
+    [/^gratis$/, v => v === 1 || v === 0 ? v : undefined],
+    [/^nbc:(m\d{1,2}):[\w-]{1,40}$/, (v, m) => MIDS.has(m[1]) && v === 1 ? 1 : undefined],
+    [/^(pjok|entok):(m\d{1,2})$/, (v, m) => MIDS.has(m[2]) && v === 1 ? 1 : undefined],
+    [/^alfa$/, v => obj(v) ? {rol: str(v.rol, 30) || '', herramientas: str(v.herramientas, 300) || '', normas: str(v.normas, 200) || '', inicio: isDate(v.inicio) ? v.inicio : '', revision: isDate(v.revision) ? v.revision : ''} : undefined],
     [/^rubu:(m\d{1,2})$/, (v, m) => MIDS.has(m[1]) && typeof v === 'string' && /^https?:\/\/\S{3,300}$/.test(v) ? v : undefined],
     [/^cel:[\w:.-]{1,80}$/, v => Number.isFinite(v) && v > 0 ? v : undefined],
     [/^mig:\w{1,20}$/, v => v === 1 ? 1 : undefined]];

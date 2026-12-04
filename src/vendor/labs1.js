@@ -3,7 +3,7 @@
 /* v6 · arreglos de visualización (revisión visual-03) aplicados sobre el código convertido: ver «v6:» en los comentarios.
    Si se vuelve a ejecutar convertir.mjs, hay que reaplicarlos (parche en scratchpad/v6/referencia/vendor-v6.patch). */
 import './figs.js';
-/* Laboratorios interactivos (1 de 2): temp, gd, overfit, playground, attn, retrieval.
+/* Laboratorios interactivos (1 de 2): temp, gd, overfit, playground, attn, retrieval, economia.
    Interfaz con el resto de la web: window.LABS[nombre](el) monta el laboratorio en un <div class="lab" data-lab="nombre">.
    window.LABKIT reúne las piezas comunes que usa también labs2.js. */
 (() => {
@@ -137,6 +137,27 @@ const css=`
 .lab .rt-l em{font-style:normal;font-weight:700;color:var(--ink)}
 .lab .rt-th{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
 @media(max-width:600px){.lab .rt-l li{grid-template-columns:22px minmax(0,1fr) 64px 40px}.lab .rt-l li.rt-h .rx{visibility:hidden}}
+/* economía unitaria */
+.lab .ue-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 18px;margin:12px 0 4px}
+.lab .ue-fs{border:1px solid var(--rule);border-radius:10px;padding:8px 12px 12px;margin:0;min-width:0}
+.lab .ue-fs legend{font-size:.8125rem;font-weight:700;color:var(--muted);padding:0 4px}
+.lab .ue-i{display:grid;gap:2px;margin-top:8px;font-size:.875rem}
+.lab .ue-i label{font-weight:600}
+.lab .ue-w{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.lab .ue-w input{width:8.5em;min-height:40px;font:inherit;font-variant-numeric:tabular-nums;padding:4px 8px;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--ink)}
+.lab .ue-u{font-size:.8125rem;color:var(--muted)}
+.lab .ue-st{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:620px){.lab .ue-st{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lab .ue-c{height:270px;margin-top:4px}
+.lab .ue-rev{stroke:var(--ink);stroke-width:2.2}
+.lab .ue-cost{stroke:var(--blue);stroke-width:3.2}
+.lab .ue-goal{stroke:var(--muted);stroke-width:1.6;stroke-dasharray:7 5}
+.lab .ue-loss{fill:var(--err,#c8243f);fill-opacity:.14;stroke:none}
+.lab .ue-dot{fill:var(--blue);stroke:var(--bg);stroke-width:2}
+.lab .ue-be{fill:var(--bg);stroke:var(--err,#c8243f);stroke-width:2.4}
+.lab .ue-k{display:inline-block;width:24px;height:0;vertical-align:middle}
+.lab .ue-kr{border-top:2px solid var(--ink)}.lab .ue-kc{border-top:4px solid var(--blue)}.lab .ue-kg{border-top:2px dashed var(--muted)}.lab .ue-kx{border-top:1px dashed var(--ink)}
+@media(prefers-reduced-motion:reduce){.lab .ue *{transition:none!important;animation:none!important}}
 `;
 const addCSS=()=>{if(document.getElementById('labs-v4-css'))return;const s=document.createElement('style');s.id='labs-v4-css';s.textContent=css;document.head.appendChild(s)};
 addCSS();
@@ -467,6 +488,93 @@ LABS.retrieval=el=>{
   q(el,'.rt-o').textContent=msg;return msg};
  onRadio(el,(k,v)=>{if(k!=='q')return;qi=+v;say(draw(),150)});
  live(q(el,'.rt-g'),draw)};
+
+/* ---------- economía unitaria ---------- */
+/* Del coste por tarea al margen bruto de una suscripción. Precios por defecto: supuestos explícitos, tomados de la tarifa
+   pública de Anthropic consultada el 3 de diciembre de 2026 (en dólares), pasados a euros con el supuesto 1 $ ≈ 0,86 €. */
+LABS.economia=el=>{
+ const F=[
+  ['tin','Tokens de entrada por tarea','tokens',0,2000000,100,8000,0],
+  ['tout','Tokens de salida por tarea','tokens (incluido el razonamiento)',0,200000,50,600,0],
+  ['retry','Reintentos y regeneraciones','% de tareas extra',0,300,1,10,0],
+  ['pin','Precio de entrada','€ por millón de tokens',0,1000,.001,3.44,1],
+  ['pout','Precio de salida','€ por millón de tokens',0,1000,.001,17.2,1],
+  ['cache','Entrada leída de caché','% de los tokens de entrada',0,100,1,50,1],
+  ['pcache','Precio de la lectura de caché','% del precio de entrada',0,100,1,5,1],
+  ['tasks','Tareas por usuario y mes','tareas',0,100000,10,400,2],
+  ['price','Precio de la suscripción','€ por usuario y mes',0,100000,.5,30,2],
+  ['other','Otros costes variables','€ por usuario y mes',0,100000,.5,3,2],
+  ['goal','Margen bruto objetivo','%',0,99,1,70,2]];
+ /* $ por millón (tarifa de Anthropic, 3-dic-2026) × 0,86 €/$ (supuesto) */
+ const FX=.86,r4=x=>+x.toFixed(4),ESC={grande:[r4(4*FX),r4(20*FX),5],medio:[r4(2*FX),r4(10*FX),5],peq:[r4(.1*FX),r4(.5*FX),10]};
+ const D=Object.fromEntries(F.map(f=>[f[0],f[6]]));let V={...D},esc='grande';const say=sayer(el);
+ const G=['Lo que consume una tarea','Lo que cuesta el modelo','Lo que paga y usa un cliente'];
+ const field=([k,l,u,mi,ma,st])=>{const id=nid(k);return `<div class="ue-i"><label for="${id}">${l}</label><span class="ue-w"><input type="number" id="${id}" data-k="${k}" min="${mi}" max="${ma}" step="${st}" value="${V[k]}" inputmode="decimal" aria-describedby="${id}-u"><span class="ue-u" id="${id}-u">${u}</span></span></div>`};
+ el.innerHTML=head(el,'Economía unitaria: del coste por tarea al margen','Precios de partida: la tarifa pública de Anthropic del 3 de diciembre de 2026, que está en dólares, pasada a euros con un supuesto de 1 $ ≈ 0,86 € (tipo redondo, no verificado: usa el del día). Cambia cualquier cifra por la de tu caso.')+`<div class="ue">
+ <p class="mini-t" aria-hidden="true">Escenario de modelo (tarifa en dólares por millón de tokens; los campos, en euros)</p>${radios('esc','Escenario de modelo, con la tarifa en dólares por millón de tokens',[['grande','Modelo grande (4 / 20 $)'],['medio','Intermedio (2 / 10 $)'],['peq','Pequeño (0,10 / 0,50 $)'],['propio','Mis precios']],esc)}
+ <div class="ue-g">${G.map((g,i)=>`<fieldset class="ue-fs"><legend>${g}</legend>${F.filter(f=>f[7]===i).map(field).join('')}</fieldset>`).join('')}</div>
+ <dl class="pg-st ue-st"><div><dt>Coste por tarea</dt><dd data-s="task">–</dd></div><div><dt>Coste por usuario y mes</dt><dd data-s="user">–</dd></div><div><dt>Margen bruto por usuario</dt><dd data-s="mar">–</dd></div><div><dt>Deja de ser rentable a partir de</dt><dd data-s="be">–</dd></div><div><dt>Margen objetivo hasta</dt><dd data-s="go">–</dd></div><div><dt>Peso de la entrada en el coste</dt><dd data-s="mix">–</dd></div></dl>
+ <p class="mini-t">Ingreso y coste por usuario y mes según el uso</p><div class="fbox ue-c"><svg role="img" aria-label="Ingreso y coste por usuario según las tareas al mes"></svg></div>
+ <div class="legend" aria-hidden="true"><span><span class="ue-k ue-kr"></span>Precio de la suscripción</span><span><span class="ue-k ue-kc"></span>Coste por usuario</span><span><span class="ue-k ue-kg"></span>Coste máximo para el margen objetivo</span><span><span class="ue-k ue-kx"></span>Uso actual</span></div>
+ <p class="lab-o ue-o"></p>
+ <div class="lbtns" style="margin-top:12px"><button type="button" class="lb ghost" data-a="reset">Restablecer los valores</button></div>
+ <p class="lab-note">Simplificaciones: no cuenta la escritura en la caché (suele costar algo más que la entrada normal y se amortiza con las lecturas), ni impuestos, ni el coste fijo de desarrollar la función. «Otros costes variables» recoge lo que crece con cada cliente: alojamiento, búsqueda, soporte, pasarela de pago.</p>
+ <details class="lab-alt"><summary>Ver los números en una tabla</summary><div class="ue-tb"></div></details></div>`;
+ const eur=(x,d=2)=>num(x,d,true)+NB+'€';
+ /* miles con espacio fino solo desde 5 cifras (norma de la RAE) */
+ const big=n=>{const s=num(Math.floor(n),0);return s.length>4?s.replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f'):s};
+ const tasksTxt=n=>!isFinite(n)?'nunca':n<=0?'0 tareas':big(n)+NB+'tareas';
+ const calc=(t=V.tasks)=>{const cin=V.tin*((1-V.cache/100)*V.pin+(V.cache/100)*V.pin*V.pcache/100)/1e6,cout=V.tout*V.pout/1e6,task=(cin+cout)*(1+V.retry/100),user=task*t+V.other,mar=V.price-user;
+  const be=task>0?(V.price-V.other)/task:(V.price>=V.other?Infinity:0),go=task>0?(V.price*(1-V.goal/100)-V.other)/task:(V.price*(1-V.goal/100)>=V.other?Infinity:0);
+  return {cin,cout,task,user,mar,pct:V.price>0?mar/V.price:NaN,be,go,mix:cin+cout>0?cin/(cin+cout):NaN}};
+ const verdict=r=>{const p=isFinite(r.pct)?pct(r.pct,1):'–';
+  if(V.price<=0)return 'Sin precio no hay margen: escribe el precio de la suscripción.';
+  if(r.mar<0)return `Pierdes ${eur(-r.mar)} por usuario y mes: el coste (${eur(r.user)}) supera al precio. Con este uso, la función no es rentable; deja de serlo a partir de ${tasksTxt(r.be)} al mes.`;
+  const lever=isFinite(r.mix)?(r.mix>=.5?` La entrada pesa el ${pct(r.mix,0)} del coste del modelo: la caché y recortar el contexto son tus palancas más directas.`:` La salida pesa el ${pct(1-r.mix,0)} del coste del modelo: limitar la longitud de la respuesta y el razonamiento es tu palanca más directa.`):'';
+  if(r.pct<V.goal/100)return `Ganas ${eur(r.mar)} por usuario y mes, un margen del ${p}, por debajo de tu objetivo del ${num(V.goal,0)}${NB}%. El objetivo se cumple hasta ${tasksTxt(r.go)} al mes, y dejas de ganar dinero a partir de ${tasksTxt(r.be)}.${lever}`;
+  return `Margen del ${p} (${eur(r.mar)} por usuario y mes), por encima de tu objetivo del ${num(V.goal,0)}${NB}%. Lo mantienes hasta ${tasksTxt(r.go)} al mes; un usuario intensivo con más de ${tasksTxt(r.be)} te haría perder dinero.${lever}`};
+ const sv=q(el,'.ue-c svg');
+ const nice=x=>{if(!(x>0))return 100;const p=10**Math.floor(Math.log10(x)),m=x/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p};
+ const draw=()=>{const r=calc();
+  q(el,'[data-s=task]').textContent=r.task<.01?eur(r.task,4):eur(r.task,3);
+  q(el,'[data-s=user]').textContent=eur(r.user);
+  q(el,'[data-s=mar]').textContent=V.price>0?`${eur(r.mar)} (${isFinite(r.pct)?pct(r.pct,1):'–'})`:'–';
+  q(el,'[data-s=be]').textContent=V.price>0?tasksTxt(r.be)+(isFinite(r.be)?' al mes':''):'–';
+  q(el,'[data-s=go]').textContent=V.price>0?tasksTxt(r.go)+(isFinite(r.go)&&r.go>0?' al mes':''):'–';
+  q(el,'[data-s=mix]').textContent=isFinite(r.mix)?pct(r.mix,0):'–';
+  /* gráfico: eje x = tareas por usuario y mes; eje y = € por usuario y mes */
+  const W=sv.clientWidth,H=sv.clientHeight;if(W&&H){
+   const cands=[V.tasks*1.6,isFinite(r.be)&&r.be>0?Math.min(r.be*1.25,Math.max(V.tasks,1)*5):0,10];const xm=nice(Math.max(...cands));
+   const ymax=nice(Math.max(V.price*1.25,Math.min(r.task*xm+V.other,V.price*3+1),1));
+   const ml=52,mr=14,mt=14,mb=34,X=t=>ml+t/xm*(W-ml-mr),Y=v=>H-mb-Math.max(0,Math.min(v,ymax))/ymax*(H-mt-mb);
+   const cost=t=>r.task*t+V.other,cap=V.price*(1-V.goal/100);let o='';
+   for(let i=0;i<=4;i++){const v=ymax*i/4;o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${ml-6}" y="${Y(v)+4}" class="t s" text-anchor="end">${num(v,v<10?1:0)} €</text>`}
+   const nx=W<420?2:4;for(let i=0;i<=nx;i++){const t=xm*i/nx;o+=`<text x="${X(t)}" y="${H-mb+16}" class="t s" text-anchor="middle">${num(t,0)}</text>`}
+   o+=`<text x="${W-mr}" y="${H-4}" class="t s" text-anchor="end">tareas por usuario y mes</text>`;
+   o+=`<line x1="${ml}" x2="${W-mr}" y1="${H-mb}" y2="${H-mb}" class="ax"/><line x1="${ml}" x2="${ml}" y1="${mt}" y2="${H-mb}" class="ax"/>`;
+   /* zona de pérdidas: entre el precio y el coste, a la derecha del punto muerto */
+   if(isFinite(r.be)&&r.be<xm&&V.price>0){const b=Math.max(0,r.be);o+=`<path d="M${X(b)} ${Y(V.price)}L${X(xm)} ${Y(V.price)}L${X(xm)} ${Y(cost(xm))}L${X(b)} ${Y(cost(b))}Z" class="ue-loss"/>`;if(X(xm)-X(b)>90)o+=`<text x="${X(xm)-6}" y="${Y(V.price)-6}" class="t s" text-anchor="end">pérdidas</text>`}
+   if(V.goal>0&&cap>0)o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(cap)}" y2="${Y(cap)}" class="ue-goal"/>`;
+   o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(V.price)}" y2="${Y(V.price)}" class="ue-rev"/>`;
+   o+=`<line x1="${X(0)}" x2="${X(xm)}" y1="${Y(cost(0))}" y2="${Y(cost(xm))}" class="ue-cost"/>`;
+   const xt=Math.min(V.tasks,xm);o+=`<line x1="${X(xt)}" x2="${X(xt)}" y1="${mt}" y2="${H-mb}" class="cur"/><circle cx="${X(xt)}" cy="${Y(cost(xt))}" r="5.5" class="ue-dot"/>`;
+   if(isFinite(r.be)&&r.be>0&&r.be<=xm){const cx=X(r.be),cy=Y(V.price);o+=`<path d="M${cx} ${cy-7}L${cx+7} ${cy}L${cx} ${cy+7}L${cx-7} ${cy}Z" class="ue-be"/>`}
+   sv.innerHTML=o;
+   sv.setAttribute('aria-label',`Gráfico de 0 a ${big(xm)} tareas por usuario y mes. El precio es una línea plana de ${eur(V.price)}; el coste sube en línea recta desde ${eur(V.other)} y gana ${eur(r.task*100)} cada 100 tareas. Con el uso actual (${big(V.tasks)} tareas) el coste es ${eur(r.user)}. ${isFinite(r.be)&&r.be>0?`Las dos líneas se cruzan en unas ${big(r.be)} tareas: a partir de ahí, pérdidas.`:'Las líneas no se cruzan en este tramo.'}`)}
+  q(el,'.ue-o').textContent=verdict(r);
+  if(q(el,'details.lab-alt').open)tbl();return r};
+ const tbl=()=>{const r=calc(),pts=new Set([0,.25,.5,1,1.5,2].map(f=>Math.round(V.tasks*f)));if(isFinite(r.be)&&r.be>0)pts.add(Math.floor(r.be));if(isFinite(r.go)&&r.go>0)pts.add(Math.floor(r.go));
+  const rows=[...pts].sort((a,b)=>a-b).map(t=>{const x=calc(t),tag=t===Math.round(V.tasks)?' (uso actual)':isFinite(r.be)&&t===Math.floor(r.be)?' (punto muerto)':isFinite(r.go)&&t===Math.floor(r.go)?' (límite del objetivo)':'';return `<tr${tag===' (uso actual)'?' aria-current="true" style="font-weight:700"':''}><td>${big(t)}${tag}</td><td>${eur(x.user)}</td><td>${eur(x.mar)}</td><td>${V.price>0?pct(x.pct,1):'–'}</td></tr>`}).join('');
+  q(el,'.ue-tb').innerHTML=`<table class="lab-tbl"><caption>Coste y margen por usuario y mes, con un coste por tarea de ${eur(r.task,4)}</caption><thead><tr><th scope="col">Tareas por usuario y mes</th><th scope="col">Coste</th><th scope="col">Margen</th><th scope="col">Margen (%)</th></tr></thead><tbody>${rows}</tbody></table>`};
+ q(el,'details.lab-alt').addEventListener('toggle',tbl);
+ const setEsc=v=>{esc=v;const b=q(el,`[data-k=esc] [data-v="${v}"]`);if(b)pickRadio(b)};
+ const sync=()=>qa(el,'input[data-k]').forEach(i=>{i.value=+V[i.dataset.k].toFixed(4)});
+ onRadio(el,(k,v)=>{if(k!=='esc')return;esc=v;if(ESC[v]){[V.pin,V.pout,V.pcache]=ESC[v];sync()}const r=draw();say((ESC[v]?`Precios de entrada ${num(V.pin)} € y de salida ${num(V.pout)} € por millón. Coste por tarea ${eur(r.task,4)}. `:'')+verdict(r),300)});
+ el.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k||e.target.type!=='number')return;const f=F.find(x=>x[0]===k),v=e.target.valueAsNumber;if(!isFinite(v))return;
+  V[k]=Math.max(f[3],Math.min(f[4],v));if(['pin','pout','pcache'].includes(k)&&esc!=='propio')setEsc('propio');say(verdict(draw()),1000)});
+ el.addEventListener('change',e=>{const k=e.target.dataset.k;if(k&&e.target.type==='number'&&String(e.target.value)!==String(V[k]))e.target.value=V[k]});
+ el.addEventListener('click',e=>{if(e.target.closest('[data-a=reset]')){V={...D};setEsc('grande');sync();say('Valores restablecidos. '+verdict(draw()),200)}});
+ live(q(el,'.ue-c'),draw)};
 
 window.LABS=LABS;
 })();

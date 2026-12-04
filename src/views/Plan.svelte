@@ -1,11 +1,15 @@
 <!-- Programa (#plan, #plan/rutas, #plan/calendario): catálogo y plan. Aquí, y solo aquí, se listan los 8 cursos, se elige la
      ruta y se ajusta el ritmo con su calendario. Inicio dice qué toca hoy; Mi progreso, lo hecho. -->
 <script module>
+  import {cargarTextos} from '../lib/store.svelte.js';
   const DATOS = {roles: []};
   /* los perfiles profesionales viven en los datos de Estado de la IA (6 KB): se traen antes de pintar para no mover la página */
   export async function load() {
-    if (DATOS.roles.length) return;
+    /* el import directo hace que index.html precargue textos.js con la vista (scripts/precarga-vista.js) */
+    const tx = Promise.all([import('../data/textos.js'), cargarTextos()]);
+    if (DATOS.roles.length) return tx;
     try {const mod = await import('../data/estado.js'), E = mod.default || mod; DATOS.roles = Array.isArray(E.ROLES) ? E.ROLES : []} catch (e) {DATOS.roles = []}
+    await tx;
   }
 </script>
 
@@ -26,7 +30,7 @@
   const E = datos.EST && datos.EST.programa ? datos.EST.programa : {};
   const titulo = E.t || 'Programa de IA y Machine Learning';
   const sub = E.sub || '';
-  const hab = Array.isArray(E.habilidades) ? E.habilidades : [];
+  const hab0 = Array.isArray(E.habilidades) ? E.habilidades : [];
   const AV = datos.AVISOS || {};
 
   const R = $derived(cu.ROUTE());
@@ -35,6 +39,12 @@
   const activo = $derived(cu.activeIdx());
   const eta = $derived(se.eta());
   const pago = $derived(cu.horasPago());
+  const dd = $derived(cu.horasDesglose());
+  const dd0 = $derived(cu.horasDesglose(R, false));
+  const gratis = $derived(cu.GRATIS());
+  const hab = $derived(Array.isArray(R.habilidades) && R.habilidades.length ? R.habilidades : hab0);
+  const eur = c => !c || !c.max ? '0' + NB + '€' : c.min === c.max ? c.min + NB + '€' : `${c.min}–${c.max}${NB}€`;
+  const setGratis = on => {A.setGratis(on); say(on ? 'Solo recursos gratuitos: los cursos de pago de tu ruta se cambian por alternativas gratuitas.' : 'Incluyes los cursos externos de pago de tu ruta.')};
   const pace = $derived(cu.pace());
 
   let ritmo = $state(cu.pace());
@@ -58,10 +68,10 @@
   <div class="wrap in">
     <p class="kicker">Programa · {datos.M.length} cursos</p>
     <h1><Palabras texto={titulo} /></h1>
-    {#if sub}<p class="sub">{sub}</p>{/if}
+    {#if R.id !== 'completo' && R.promesa}<p class="sub">{R.promesa}</p>{:else if sub}<p class="sub">{sub}</p>{/if}
     <dl class="hechos">
       <div><dt>Nivel</dt><dd>De principiante a avanzado</dd></div>
-      <div><dt>Duración</dt><dd>unas {hS(horas)} <span class="sec">en tu ruta</span></dd></div>
+      <div><dt>Duración</dt><dd>unas {hS(horas)} <span class="sec">en tu ruta: {hS(dd.propias)} propias y {hS(dd.gratis + dd.pago)} externas · <a href="#incluye">qué incluye</a></span></dd></div>
       <div><dt>Ritmo</dt><dd>{pace}{NB}h por semana · <a href="#plan/calendario">cambiar</a></dd></div>
       <div><dt>Tu ruta</dt><dd>{R.name} · <a href="#plan/rutas">cambiar</a></dd></div>
     </dl>
@@ -89,6 +99,11 @@
   <div class="wrap">
     <h2 id="rutasT">Elige tu ruta</h2>
     <p class="intro2">Cada ruta es un camino por el programa según tu perfil y tu objetivo. Puedes cambiarla cuando quieras: lo que ya has hecho se conserva. Con «Ya lo domino» marcas lo que ya sabes sin que cuente como horas cursadas.</p>
+    <label class="gratis ck ea-check">
+      <input type="checkbox" checked={gratis} onchange={e => setGratis(e.currentTarget.checked)} />
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      <span><b>Solo recursos gratuitos</b>: cambia los cursos externos de pago de tu ruta por alternativas gratuitas. Pierdes sus vídeos, sus laboratorios calificados y su certificado; no pierdes nada del temario de Elevate Academy. Lo que ya has hecho se conserva.</span>
+    </label>
     <div class="mt"><Rutas roles={DATOS.roles} /></div>
   </div>
 </section>
@@ -150,7 +165,7 @@
     <div class="req">
       <div class="caja"><h3>Requisitos de acceso</h3><p>{AV.requisitos || 'Ninguno para empezar.'}</p></div>
       <div class="caja" id="s-coste"><h3>Sobre Coursera y el coste</h3>
-        <p class="pago">En tu ruta, unas <b>{hS(pago)}</b> de {hS(horas)} son de recursos de pago para completarlos.</p>
+        <p class="pago">En tu ruta: <b>{hS(dd.propias)} de Elevate Academy</b> (lecturas, cuestionarios, laboratorios, cuadernos y proyectos), {hS(dd.gratis)} de recursos externos gratuitos y {hS(dd.pago)} de recursos externos de pago{dd.pago ? `, que cuestan aparte unos ${eur(R.costeEuros)}` : ''}.{#if gratis && dd0.pago} Tienes activada «Solo recursos gratuitos»: sin ella serían {hS(dd0.pago)} de pago ({eur(R.costeEuros)}).{/if} <a href="#incluye">Qué incluye y qué cuesta</a>.</p>
         <details><summary>Qué significa «De pago»</summary><p>{AV.coursera || 'Algunos cursos son de pago para completarlos: llevan la etiqueta «De pago».'}</p></details>
       </div>
     </div>
@@ -158,6 +173,8 @@
 </section>
 
 <style>
+  .gratis{display:flex;gap:10px;align-items:flex-start;margin-top:var(--sp-4);max-width:80ch;cursor:pointer}
+  .gratis input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--ok)}
   .cab{position:relative;overflow:hidden;background:var(--band);border-bottom:1px solid color-mix(in srgb,#00D9FF 18%,transparent);color:#fff;padding-block:clamp(28px,4vw,48px)}
   .in{position:relative}
   .cab .kicker{color:var(--cyan)}

@@ -3,7 +3,7 @@
      2) Cómo funciona: los 8 cursos como recorrido (sin tarjetas: el listado está en Programa) y el método DECIDIR → CUMPLIR → REVISAR → REPETIR.
      3) Elige tu ruta (id="ruta"): cuatro rutas con tres datos grandes cada una. Elegir no cuenta como avance. -->
 <script>
-  import {cu, A, datos, say, elegirRuta} from '../../lib/store.svelte.js';
+  import {cu, A, datos, say, elegirRuta, textos, cargarTextos} from '../../lib/store.svelte.js';
   import {pl, strip, fmt} from '../../lib/util.js';
   import Button from '../ui/Button.svelte';
   import Isotipo from '../Isotipo.svelte';
@@ -21,7 +21,11 @@
   const h0 = $derived(Math.round(cu.horasCurso(primero)));
   const enRuta = $derived(new Set(cu.routeMods()));
   const labs = Object.keys(datos.LABINFO).length;
-  const rutas = $derived(datos.ROUTES.map(r => {const h = cu.horasPrograma(r); return {r, h: Math.round(h), sem: Math.ceil(h / cu.pace()), cursos: cu.routeModsOf(r).length, pago: Math.round(cu.horasPago(r))}}));
+  const gratis = $derived(cu.GRATIS());
+  const rutas = $derived(datos.ROUTES.map(r => {const d = cu.horasDesglose(r), p0 = cu.horasDesglose(r, false); return {r, h: Math.round(d.total), sem: Math.ceil(d.total / cu.pace()), cursos: cu.routeModsOf(r).length, propias: Math.round(d.propias), ext: Math.round(d.gratis + d.pago), pago: Math.round(d.pago), pago0: Math.round(p0.pago)}}));
+  const dd = $derived(cu.horasDesglose());
+  const eur = c => c && c.max ? (c.min === c.max ? `${c.min}\u00a0€` : `${c.min}–${c.max}\u00a0€`) : '0\u00a0€';
+  const hito = $derived(Math.max(1, Math.round(cu.horasCurso(primero) / cu.pace())));
 
   const METODO = [
     ['Decidir', 'El lunes eliges el nivel de tu semana: Completo, Medio o Mínimo. Una semana difícil también cuenta.'],
@@ -30,6 +34,8 @@
     ['Repetir', 'Repasos de memoria a los 2 días, a la semana y al mes de cada examen final. Así se queda.']
   ];
   const elegir = r => elegirRuta(r.id);
+  /* textos de las rutas (promesa, coste aparte): bajo demanda, cuando el navegador está libre (no compiten con el LCP) */
+  $effect(() => {const idle = window.requestIdleCallback || (f => setTimeout(f, 1500)); const id = idle(() => cargarTextos()); return () => (window.cancelIdleCallback || clearTimeout)(id)});
 </script>
 
 <section class="band hero on-dark" aria-labelledby="bv-t">
@@ -38,12 +44,12 @@
     <div>
       <p class="kicker">Elevate Academy · Te damos la bienvenida</p>
       <h1 id="bv-t"><Palabras texto="Programa de Inteligencia Artificial y Machine Learning" /></h1>
-      <p class="lead">Ocho cursos para pasar de cero a construir, evaluar y desplegar sistemas de IA. Lecturas, laboratorios, cuestionarios y un proyecto por curso, a tu ritmo y sin culpa.</p>
+      <p class="lead">{textos.cargados && ruta.id !== 'completo' && ruta.promesa ? ruta.promesa : 'Ocho cursos para pasar de cero a construir, evaluar y desplegar sistemas de IA. Lecturas, cuadernos, laboratorios, cuestionarios y un proyecto por curso, a tu ritmo y sin culpa.'} Primer hito: el curso {primero + 1} en unas {hito} {hito === 1 ? 'semana' : 'semanas'}.</p>
       <div class="act">
         <Button href={e0 ? cu.elLink(primero, e0) : `#modulo-${primero + 1}`}>Empezar por el curso {primero + 1} · {h0}&nbsp;h<span class="arr" aria-hidden="true">→</span></Button>
         <a class="sec" href="#inicio/ruta">¿Ya sabes algo? Elige tu ruta</a>
       </div>
-      <p class="fine nota">Tu avance se guarda en este navegador. No necesitas registrarte para empezar.</p>
+      <p class="fine nota">Tu avance se guarda en este navegador. No necesitas registrarte para empezar. <a href="#incluye">Qué incluye y qué cuesta</a>.</p>
       {#if cuenta.disponible && !cuenta.sesion && !cuenta.comprobando}<p class="fine nota cta-cuenta"><a href="#cuenta/crear">Crea una cuenta</a> para que tu avance te siga en cualquier dispositivo.</p>{/if}
     </div>
     <aside class="paso ea-sube" aria-labelledby="pp-t">
@@ -56,8 +62,8 @@
       {:else}<h2 id="pp-t" class="ppt">Curso {primero + 1}: {strip(M[primero].short)}</h2>{/if}
       <dl class="datos">
         <div><dt>cursos</dt><dd><span use:contar>{M.length}</span></dd></div>
-        <div><dt>laboratorios</dt><dd><span use:contar>{labs}</span></dd></div>
-        <div><dt>en tu ruta</dt><dd><span use:contar={cu.horasPrograma()}>{fmt(Math.round(cu.horasPrograma()), 0)}</span><small>&nbsp;h</small></dd></div>
+        <div><dt>propias en tu ruta</dt><dd><span use:contar={dd.propias}>{fmt(Math.round(dd.propias), 0)}</span><small>&nbsp;h</small></dd></div>
+        <div><dt>de recursos externos</dt><dd><span use:contar={dd.gratis + dd.pago}>{fmt(Math.round(dd.gratis + dd.pago), 0)}</span><small>&nbsp;h</small></dd></div>
       </dl>
     </aside>
   </div>
@@ -94,10 +100,16 @@
             <span><b>{x.sem}</b>{pl(x.sem, 'semana', 'semanas')}</span>
             <span><b>{x.cursos}</b>{pl(x.cursos, 'curso', 'cursos')}</span>
           </span>
-          {#if x.pago}<span class="fine rp">{x.pago}&nbsp;h de recursos externos de pago, opcionales</span>{/if}
+          <span class="fine rp">{x.propias}&nbsp;h de Elevate Academy y {x.ext}&nbsp;h de recursos externos.</span>
+          {#if x.pago}<span class="fine rp">{x.pago}&nbsp;h de cursos externos de pago {textos.cargados ? `(aparte: ${eur(x.r.costeEuros)})` : ''}, o 0&nbsp;€ con «Solo recursos gratuitos»</span>{:else if x.pago0}<span class="fine rp">Sin costes aparte con «Solo recursos gratuitos» (si no: {x.pago0}&nbsp;h de pago{textos.cargados ? `, ${eur(x.r.costeEuros)}` : ''})</span>{/if}
         </button>
       {/each}
     </div>
+    <label class="gratis ck ea-check">
+      <input type="checkbox" checked={gratis} onchange={e => {A.setGratis(e.currentTarget.checked); say(e.currentTarget.checked ? 'Solo recursos gratuitos: los cursos de pago se cambian por alternativas gratuitas.' : 'Incluyes los cursos externos de pago de tu ruta.')}} />
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      <span><b>Solo recursos gratuitos</b>: cambia los cursos externos de pago por alternativas gratuitas. No pierdes nada del temario de Elevate Academy. <a href="#incluye">Qué incluye</a></span>
+    </label>
     <div class="fin">
       <Isotipo size={28} />
       <p>Con <b>{ruta.name}</b> empiezas por el curso {primero + 1}, {strip(M[primero].short)}: unas {h0}&nbsp;h.</p>
@@ -107,6 +119,8 @@
 </section>
 
 <style>
+  .gratis{display:flex;gap:10px;align-items:flex-start;margin-top:var(--sp-5);max-width:72ch;cursor:pointer}
+  .gratis input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--ok)}
   .hero{background:var(--band);position:relative;overflow:hidden;--ink-2:#d5deea;--iso-top:clamp(12px,3vw,40px);--iso-right:clamp(24px,9vw,170px)}
   .grid{position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
   .kicker{color:#7fd8ff}

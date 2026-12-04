@@ -78,7 +78,7 @@
         <Meter value={Math.min(n, meta)} max={meta} label="Pasos de esta semana" tone={hecha ? 'ok' : 'accent'} size="sm" />
         {#if siguientes.length}
           <ul class="pasos" aria-labelledby="cum-t">
-            {#each siguientes as e (e.key)}
+            {#each siguientes as e (e.mod + "/" + e.key)}
               <li>
                 <span class="pi" aria-hidden="true"><IconoElemento tipo={e.type} size={18} /></span>
                 <span class="pb"><a href={cu.elLink(plan.m, e)}>{e.title}</a><span class="pm">{tipoDe(e)} · Curso {plan.m + 1}</span></span>

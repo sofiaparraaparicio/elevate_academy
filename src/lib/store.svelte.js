@@ -12,7 +12,9 @@ import {crearMotor} from './motor.js';
 import * as D from '../data/programa.js';
 import IDX from '../data/indice.js';
 import EST from '../data/estructura.js';
+import NB from '../data/cuadernos.js';
 import {nubeInicial} from './cuenta.svelte.js';
+import {fundirTextos} from './textos.js';
 
 const APUNTES = import.meta.glob('../data/apuntes/*.js');
 const safe = name => {try {const s = globalThis[name]; return s || null} catch (e) {return null}};
@@ -35,7 +37,7 @@ export const estado = $state({
 let m = null;
 const status = () => {if (!m) return; estado.sync = m.pe.syncText(); estado.pill = m.pe.pillText(); estado.noteState = m.pe.noteState(); estado.lsWarn = !m.pe.LSOK || m.pe.lsBroken; estado.cloud = m.pe.cloud; estado.uid = m.pe.uid};
 export const motor = crearMotor({
-  D, IDX, EST,
+  D, IDX, EST, NB,
   storage: safe('localStorage'), session: safe('sessionStorage'),
   /* dentro de claude.ai, la nube de la plataforma; fuera, la de la cuenta propia si hay sesión (cuenta.svelte.js); si no, solo local */
   claude: typeof window !== 'undefined' ? window.claude || nubeInicial() : null,
@@ -63,7 +65,7 @@ const track = (o, copy = false) => new Proxy(o, {get(t, k) {const v = t[k]; retu
    No modifiques la copia: cambia el estado con las acciones de A. */
 
 /** Datos estáticos del programa: M (cursos), ROUTES, LABINFO, WEEK, METHODS, AVISOS; IDX (índice de apuntes); EST (estructura). */
-export const datos = {...D, IDX, EST};
+export const datos = {...D, IDX, EST, NB};
 /** Estructura y progreso (src/lib/curso.js): courseStat, totals, structOf, eDone, resumeOf, horasCurso, horasPrograma… */
 export const cu = track(m.cu);
 /** Semana y constancia (src/lib/semana.js): weekStats, ribbon, wkLv, wDone, dueReviews, calendar, eta… */
@@ -85,6 +87,13 @@ export const apuntes = mid => {estado.rev; return m.apunte(mid)};
 export const cargarApuntes = mid => m.loadApunte(mid);
 /** Persistencia: exportJSON, saveFile, profiles, shareOn, flushAll… */
 export const pe = m.pe;
+
+/* ---------- textos largos (notas de los recursos y textos de las rutas), bajo demanda ---------- */
+/** textos.cargados: ya están fundidos en datos.M y datos.ROUTES (léelo en la plantilla antes de usar it.note, r.promesa…). */
+export const textos = $state({cargados: false});
+let pTx = null;
+/** Carga src/data/textos.js y lo funde en datos.M (it.note, it.links) y datos.ROUTES (promesa, costeEuros, cifras…). */
+export const cargarTextos = () => pTx || (pTx = import('../data/textos.js').then(T => {fundirTextos(D, T); textos.cargados = true; untrack(() => estado.rev++)}).catch(e => {pTx = null}));
 
 /* ---------- región viva ---------- */
 let sayT = 0;

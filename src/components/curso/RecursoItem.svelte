@@ -1,7 +1,8 @@
 <!-- Un recurso externo del curso: casilla de hecho, título (se abre en otra pestaña), etiquetas (tipo, De pago, obligatorio u
      optativo, horas), «Ya lo domino» y, si es largo, sus partes plegadas. Props: it (recurso de datos.M[i].items). -->
 <script>
-  import {cu, g, A, say} from '../../lib/store.svelte.js';
+  import {cu, g, A, say, textos, cargarTextos} from '../../lib/store.svelte.js';
+  cargarTextos();
   import {TL} from '../../lib/curso.js';
   import {NB, fmt} from '../../lib/util.js';
   import {esCoursera} from './util.js';
@@ -14,6 +15,7 @@
   const pd = $derived(cu.partsDone(it));
   const cs = $derived(esCoursera(it));
   const hecho = $derived(sd >= 1);
+  const er = $derived(cu.estadoRecurso(it));
   const marcar = e => {const on = e.currentTarget.checked; A.markItem(it.id, on); say(on ? `«${it.title}» marcado como hecho.` : `«${it.title}» desmarcado.`)};
   const parte = (j, e) => {A.markPart(it.id, j, e.currentTarget.checked); say(`Partes: ${cu.partsDone(it)} de ${ps.length} hechas.`)};
   const domino = () => {A.toggleKnown(it.id); say(g('known:' + it.id) ? `«${it.title}»: ya lo dominas. Cuenta para tu progreso, no como horas cursadas.` : `«${it.title}»: quitado «Ya lo domino».`)};
@@ -26,13 +28,14 @@
     <p class="tags">
       <span class="tag" class:cs>{cs ? 'Curso en Coursera' : TL[it.t] || 'Recurso'}</span>
       {#if it.pago}<span class="tag pago">De pago</span>{/if}
-      <span class="tag" class:op={!inR}>{inR ? 'Obligatorio en tu ruta' : 'Optativo'}</span>
+      <span class="tag" class:op={!er.req}>{er.etq}</span>
       <span class="h num-f">≈{NB}{fmt(it.h, 1)}{NB}h</span>
       {#if kn}<span class="tag okk">{k === 'dom' ? 'Acreditado con «Ya lo domino»' : 'Ya lo dominas'}</span>{/if}
     </p>
+    {#if er.alt}<p class="alt">{er.alt}</p>{/if}
     <p class="by">{it.by}</p>
-    {#if it.note}<p class="note">{it.note}</p>{/if}
-    {#if it.links}<p class="xl">{#each it.links as [l, u]}<a href={u} target="_blank" rel="noopener">{l}</a>{/each}</p>{/if}
+    {#if textos.cargados && it.note}<p class="note">{it.note}</p>{/if}
+    {#if textos.cargados && it.links}<p class="xl">{#each it.links as [l, u]}<a href={u} target="_blank" rel="noopener">{l}</a>{/each}</p>{/if}
     <div class="acts">
       {#if ps}
         <details class="partes">
@@ -46,6 +49,7 @@
 </li>
 
 <style>
+  .alt{font-size:var(--fs-sm);color:var(--ink-2);margin:2px 0 4px}
   .it{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 8px;padding:14px 0;border-top:1px solid var(--rule)}
   .ck{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
   .ck input{width:22px;height:22px}

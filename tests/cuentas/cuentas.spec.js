@@ -6,7 +6,7 @@ import {supabaseFalso, expect, LS, SESION, v2, raw, reg, go, ready, errors, seed
 import {makeCloud} from '../v5/helpers.js';
 
 const PW = 'contraseña-segura-1';
-const personales = d => d ? Object.keys(d.r).filter(k => !k.startsWith('mig:') && d.r[k][0] != null) : [];
+const personales = d => d ? Object.keys(d.r).filter(k => !k.startsWith('mig:') && k !== 'gratis' && d.r[k][0] != null) : [];
 
 test('sin sesión: «Entrar» en la cabecera, aviso discreto en Inicio y Tus datos, y supabase-js no se carga', async ({browser}) => {
   const {dispositivo} = supabaseFalso();

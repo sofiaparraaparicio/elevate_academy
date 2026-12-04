@@ -17,7 +17,7 @@ test('programa: cabecera con nivel, duración, ritmo y habilidades; 8 cursos con
   await expect(page.locator('ol.cursos > li')).toHaveCount(8);
   await expect(page.locator('ol.cursos > li').first()).toContainText('módulos');
   await expect(page.locator('ol.cursos > li').first().locator('.acc a')).toBeVisible();
-  await expect(page.locator('#rutas article.ruta')).toHaveCount(4); await expect(page.locator('#calendario')).toBeVisible();
+  await expect(page.locator('#rutas article.ruta')).toHaveCount(6); await expect(page.locator('#calendario')).toBeVisible();
 });
 
 test('página del curso: información con módulos desplegables, recuentos y duración', async ({page}) => {

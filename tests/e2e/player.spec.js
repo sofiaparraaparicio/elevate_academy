@@ -163,7 +163,7 @@ test('cuestionario calificado: al aprobar sin la máxima, «Subir nota» es secu
 test('cierre al completar un módulo con la última marca (una sola vez)', async ({page}) => {
   const st = await estadoCon(M => {const st = M.cu.structOf(0), md = st.mods[0];
     md.els.forEach(e => {
-      if (e.type === 'lectura' || e.type === 'lab' || e.type === 'recurso') M.A.markElement(0, e, true);
+      if (e.type === 'lectura' || e.type === 'lab' || e.type === 'recurso' || e.type === 'cuaderno') M.A.markElement(0, e, true);
       if (e.type === 'practica') {const S = M.qz.chkSession('m1', e.T); S.qids.forEach(q => M.A.answer(`chk:m1:${e.T.tk}`, q, M.qz.qById(q).a))}
       if (e.type === 'quiz') {M.A.mqStart(0, md.id); const c = M.g(`mqc:m1:${md.id}`); c.q.forEach(q => M.A.setMqDraft('m1', md.id, q, M.qz.qById(q).a)); M.A.mqSend(0, md.id)}
     });

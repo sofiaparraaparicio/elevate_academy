@@ -154,7 +154,10 @@ test('recursos de pago: etiqueta y horas de pago por ruta', async ({page}) => {
   await page.locator('details.gr > summary').first().click();
   await expect(page.locator('.tag.pago').first()).toContainText('De pago');
   await go(page, 'plan/rutas');
-  await expect(page.locator('article.ruta').first()).toContainText('De pago');
+  /* v7: quien empieza tiene «Solo recursos gratuitos»: la ruta dice qué cuesta sin ella; al quitarla, las horas de pago */
+  await expect(page.locator('article.ruta').first()).toContainText('Sin costes aparte');
+  await page.locator('label.gratis input').uncheck();
+  await expect(page.locator('article.ruta').first()).toContainText('de cursos de pago');
   await go(page, 'modulo-3/m3-s1/rec-m3a'); await expect(page.locator('main')).toContainText(/de pago/i);
 });
 

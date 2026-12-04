@@ -35,6 +35,7 @@ function estado(kind) {
     if (e.type === 'lectura') s(`lec:${mid}:${e.T.tk}`, 1);
     else if (e.type === 'practica') s(`tc:${mid}:${e.T.tk}`, {d: TODAY(), ok: 3, n: 3, read: 0});
     else if (e.type === 'lab') s(`labc:${mid}:${e.lab}`, 1);
+    else if (e.type === 'cuaderno') s(`nbc:${mid}:${e.mod}`, 1);
     else if (e.type === 'recurso') s('done:' + e.it.id, 1);
     else if (e.type === 'quiz') s(`mqa:${mid}:${e.mod}:a1`, {d: T0 - 864e5 * 20, ok: 5, n: 5, pass: true, q: [], r: []});
     else if (e.type === 'examen') s('pass:' + mid, {d: addDays(TODAY(), -9), via: 'dom', ok: 9, n: 10});
@@ -110,7 +111,7 @@ test.describe('Programa', () => {
     await expect(b).toHaveAttribute('aria-pressed', 'true');
     expect(await reg(page, 'route')).toBe('negocio');
     await expect(page.locator('.rutas + .msg')).toContainText('IA para negocio y producto');
-    await expect(page.locator('#cc-m3')).toContainText('Fuera de tu ruta');
+    await expect(page.locator('#cc-m4')).toContainText('Fuera de tu ruta');   // v7: la ruta de negocio incluye la prueba A/B del curso 3
     /* perfiles profesionales en cada ruta */
     await expect(page.locator('.ruta', {hasText: 'Ciencia de datos'}).locator('.perf')).toContainText('Análisis de datos');
   });

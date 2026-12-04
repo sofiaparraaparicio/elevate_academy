@@ -13,10 +13,10 @@ e informe `/home/user/informe-visual/index.html`. Español de España, de tú, s
 | Orden | Qué hace |
 |---|---|
 | `npm run dev` | servidor de desarrollo (http://localhost:5173/#inicio) |
-| `npm run build` | build estático en `dist/` con rutas relativas (`base: './'`) |
+| `npm run build` | build estático en `dist/` con rutas relativas (`base: './'`); antes regenera el índice de cuadernos y, al terminar, empaqueta `plantillas-proyecto/c<N>/` en `dist/plantillas-proyecto/c<N>.zip` (`scripts/plantillas-zip.mjs`) |
 | `npm run preview` | sirve `dist/` en http://127.0.0.1:4173 |
-| `npm test` | Vitest (lógica pura, 56 pruebas) |
-| `npm run convertir` | regenera `src/data/`, `src/vendor/` y `src/styles/content-v5.css` desde la v5 |
+| `npm test` | Vitest (lógica pura, 100 pruebas en la v7) |
+| `npm run convertir` | regenera `src/data/`, `src/vendor/` y `src/styles/content-v5.css` desde la v5, y el índice de cuadernos (`scripts/cuadernos.mjs` → `src/data/cuadernos.js`) |
 | `npm run medir` | con `preview` (o `servir`) en marcha: peso del JS inicial, CLS y LCP (Chromium, 3G y CPU ×4; `-- --lento` para Slow 3G); admite la URL base como argumento |
 | `npm run servir` | sirve `dist/` con gzip bajo una subruta (`http://127.0.0.1:4174/publicado/elevate/`), como el iframe publicado |
 | `npm run e2e` | Playwright (`playwright.config.js`): sirve `dist/` bajo la subruta y pasa `tests/v5/` y `tests/e2e/` (haz `npm run build` antes) |
@@ -59,6 +59,10 @@ Rutas → archivo (`router.svelte.js` → `ruta.name`):
 | `#modulo-N`, `#modulo-N/calificaciones\|notas\|recursos` | `curso` | `Curso.svelte` | `ruta.mi` (0–7), `ruta.tab`, `ruta.anchor` (p. ej. `i-m1a`, `s-entre`, `t-res`) |
 | `#modulo-N/<módulo>/<elemento>` | `player` | `Player.svelte` | `ruta.el` (elemento de `cu.structOf`), **modo foco** |
 | `#ui` | `ui` | `UI.svelte` | catálogo interno |
+| `#incluye` | `incluye` | `Incluye.svelte` | v7: qué incluye y qué cuesta (precio de referencia, horas propias y externas, coste por ruta) |
+| `#revisar`, `#revisar/<curso>`, `#revisar/<curso>/<entrega>` | `revisar` | `Revisar.svelte` | v7: revisión entre estudiantes (la subruta es parte de la clave: cambiarla vuelve a montar) |
+| `#verificar`, `#verificar/<código>` | `verificar` | `Verificar.svelte` | v7: verificación pública de un certificado (también sin cuenta) |
+| `#admin` | `admin` | `Admin.svelte` | v7: panel de gestión (solo `admins`) |
 
 Una vista es un componente Svelte 5 (runes) que recibe **una prop: `ruta`** (copia fija de la ruta; `ruta.el` es el
 mismo objeto que `cu.structOf(mi).els[k]`, compárala con `===`). Reglas:
@@ -132,6 +136,13 @@ Todo lo que se lee de `cu`, `se`, `qz`, `g`, `nota`, `logros`, `esNuevo`, `apunt
   `graded[]`: `{e, w, wInt (peso entero; suman 100), pass, score (0–1 o null), s0?, p?}`. **`grade`: nota provisional sobre lo entregado (null si nada)**;
   muéstrala como «Nota provisional» mientras `gradeProvisional`.
 - `totals()` → `{H, cur, kn, acr, opt, rem, pay, sup, nmods, pct}` (horas de la ruta, cursadas, acreditadas, optativas, restantes, de pago; cursos completados).
+- **v7, rutas:** `structOf(mi)` depende de la ruta y de «Solo recursos gratuitos» (se guarda por ruta: los elementos son los mismos objetos mientras no cambie
+  ninguna de las dos). `scopeOf(mi, ruta?, gratis?)` aplica `temas`, `proyectos`, `variante`, `cuadernos`/`cuadernosOpcionales` de `ROUTES`.
+  `horasDesglose(ruta?, gratis?)` → `{propias, proyectos, gratis, pago, total, porCurso}` (misma base que `horasPrograma`). `GRATIS()`, `routeSetOf(r, gratis)`,
+  `sustitutosDe(id)`, `estadoRecurso(it)` → `{etq, alt, req, sust}` (etiqueta «De pago · núcleo de tu ruta», «Sustituido por…»), `rubOf(mi)` → rúbrica de la ruta
+  `{proyecto, criterios, variante, pre}` (`rubrica.negocio` en las rutas sin código; niveles guardados en `rub:` o `rubn:`), `practicaOf(mid)`, `calificadasOf(mid)`,
+  `quizPool(mi, md)` y `examPool(mi)` (bancos separados por `uso`, filtrados por los temas de la ruta y, en negocio, sin preguntas de código), `temasSet(r, mi)`, `projSet(r)`.
+  Elemento nuevo `type: 'cuaderno'` (`e.nb = {id, t, min, n, sol}`) tras las lecturas del módulo; el elemento proyecto lleva `e.pjs` (los proyectos de la ruta).
 - **Horas (una sola fuente):** `horasCurso(mi)`, `horasPrograma(ruta?)`, `horasPago(ruta?)`. No sumes horas por tu cuenta.
 - `eDone(mi, e)`, `eFrac(mi, e)`, `elLink(mi, e)`, `modOf(mi, id)`, `elOf(mi, mod, key)`, `etype(e)` (en `lib/curso.js`), `modCounts(md)` → `{parts, min}`.
 - `resumeOf(mi)` (enlace de **Reanudar**: último visitado sin terminar), `resumeEl(mi)`, `activeIdx()` (curso de «Continuar»), `curIdx()`, `stateWord(mi)`, `doneDate(mi)`.
@@ -163,6 +174,11 @@ Semana actual: `WK()` de `lib/fechas.js`.
 `answer(clave, qid, k)` → `{right, all, score, n, text}` (anuncia `text` con `say`), `markRead(mi, T, on)`, `chkMore(mid, T)`, `pracStart(mid, fallos)`,
 `startTest(mid, 'dom'|'domino')`, `setDraft(mid, qid, k)`, `submitTest(mid)` → `'warn'|'pass'|'fail'`, `mqStart(mi, md)`, `setMqDraft(mid, md, qid, k)`,
 `mqSend(mi, md)` → `'warn'|'pass'|'fail'`, `revStart(mid)`, `revClose(mid)`, `celebrate(id)`, `importJSON(texto)` → `{ok, msg}`, `resetProgress()`, `resetAll()` → `Promise<bool>`.
+
+**v7, acciones nuevas:** `setGratis(on)`, `markNotebook(mi, md, on)`, `examenServidor(mid, resultado)` (guarda el examen corregido en el servidor en el
+avance), `entregaAprobada(mid, on)`, `setAlfa(campo, valor)` (registro de alfabetización). **Textos largos bajo demanda:** las notas de los recursos y los textos y
+cifras de las rutas están en `src/data/textos.js`; `cargarTextos()` los funde en `datos.M`/`datos.ROUTES` y `textos.cargados` dice si ya están (léelo en la plantilla
+antes de `it.note`, `r.promesa`, `r.costeEuros`…). Plan e Incluye los esperan en `load()`.
 
 Descargas (`lib/descargas.js`): `notesMd(i, M[i], apuntes, LABINFO)`, `notebook(i, M[i], apuntes)`, `makeZip([{name, text}])`, `progressHTML(datos, logoSvg)`;
 guárdalas con `pe.saveFile(nombre, datos, mime)`. Exportar: `pe.saveFile('elevate-academy-avance-AAAA-MM-DD.json', pe.exportJSON(), 'application/json')`.
@@ -233,12 +249,18 @@ Marca: `<Isotipo size mono label />`, `<Logo width label academy accent />` (por
 
 localStorage `umachina-progreso-v2` y `umachina-notas-v2` (`{schema:2, e, r:{clave:[valor, marca, dispositivo]}}`), `umachina-dev`, borradores en sessionStorage
 `umachina-borrador-<mid>[-<módulo>]`; nube `data/users/<uid>/progreso`, `notas-v2`, `equipo/<uid>`; migración v1 (`umachina-ruta-v1`, documentos `ruta` y `notas`),
-v4→v5 (`v5ok`, `mig:v5`, tras la primera copia de la nube si hay cuenta) y v6 (`labc`, `mig:v6`). Claves nuevas v6: `labc:`, `lastc:`, `cel:`. Tema: `elevate-tema` (solo local).
+v4→v5 (`v5ok`, `mig:v5`, tras la primera copia de la nube si hay cuenta), v6 (`labc`, `mig:v6`) y v7 (`mig:v7`, ver abajo). Claves nuevas v6: `labc:`, `lastc:`, `cel:`.
+Claves nuevas v7: `gratis` (1/0), `nbc:<curso>:<módulo>` (cuaderno hecho), `rubn:<curso>:<j>` (rúbrica sin código), `pjok:<curso>` (proyecto aprobado con la rúbrica
+de la v6), `entok:<curso>` (entrega aprobada en el servidor), `alfa` (registro de alfabetización). Tema: `elevate-tema` (solo local).
+**Migración v6 → v7** (`migV7`, una vez): el avance se identifica por id; los niveles de rúbrica guardados por posición se desplazan donde la v7 insertó un
+criterio (m5 y m6 en la posición 0, m7 en la 4) y el proyecto aprobado con la rúbrica de la v6 queda `pjok`; `cdl:m8` se desplaza por el módulo nuevo m8-s6;
+`gratis` = 1 para quien empieza y 0 para quien ya tenía avance. Prueba con un estado real: `tests/v5/06-estado-real-v6.spec.js` (`fixtures/generar-estado-v6.mjs`).
 Aviso: una pestaña antigua de la v5 abierta a la vez descartaría al subir las claves nuevas de la v6 (ventana de transición; después no aplica).
 
 ## 9. Pruebas
 
 Estado al cierre de la integración (3 de diciembre de 2026): **56 pruebas Vitest + 141 Playwright, todas en verde**. Tras el movimiento v6.1 (4 de diciembre): **75 Vitest + 151 Playwright, en verde**; barrido de 1624 combinaciones sin errores de consola ni desbordes (`npm test`, `npm run build && npm run e2e`).
+Tras la v7 (4 de diciembre): **100 Vitest + 160 Playwright, en verde**; barrido de 1832 combinaciones sin desbordes (los únicos errores de consola son las llamadas a Supabase de `#verificar`, bloqueadas en este entorno). Lanza Playwright con cualquier `TZ`: `playwright.config.js` fija `TZ=Europe/Madrid` para Node.
 
 - `npm test`: Vitest en `tests/*.test.js` con dobles (`tests/helpers.js`: `motor()`, `memStorage()`, `fakeCloud()`, `v2()`, `setClock` de `lib/fechas.js`).
   Cubre registros y fusión, validadores, localStorage, evento storage, nube con reintentos, pagehide, compartir, exportar, importar, borrar, migraciones v1/v5/v6,
@@ -331,6 +353,8 @@ elemento nuevo sube un poco (Web Animations) y, en la barra, «Completado» dibu
 nada en el elemento LCP que empiece en opacidad 0 con retraso; nada que dependa de medir el DOM al montar (usa IntersectionObserver);
 nada imprescindible solo en la animación; sin parpadeos de más de 3 por segundo; pruébalo con `reducedMotion: 'reduce'`.
 
+**Medición v7** (una pasada, misma máquina): JS inicial **96,8 KB** gzip (las notas de los recursos y los textos de las rutas van aparte, en `textos.js`) · CSS 12,9 KB · CLS 0,000–0,001 · LCP `#inicio` 2,28–2,55 s · `#plan` 2,48–2,85 s · `#modulo-3` 2,46–2,53 s · reproductor 2,51–2,60 s.
+
 **Medición tras el movimiento** (`npm run medir`, misma máquina, tres pasadas intercaladas con la versión anterior; mediana antes → después):
 JS inicial 91,7 → **94,8 KB** gzip (≤ 100) · CSS inicial 10,2 → 12,9 KB · CLS 0,000–0,001 sin cambios ·
 LCP `#inicio` 2,14 → 2,22 s (móvil) y 2,20 → 2,30 s (escritorio) · `#plan` 2,36 → 2,34 / 2,40 → 2,43 · `#modulo-3` 2,36 → 2,37 / 2,26 → 2,29 ·
@@ -338,3 +362,41 @@ reproductor 2,44 → 2,41 / 2,40 → 2,48. El ruido entre pasadas es de ±0,3 s;
 Nota de pruebas: `tests/e2e/inicio.spec.js` («repasos») compara la fecha del navegador (Europe/Madrid) con `TODAY()` en Node: entre las
 23:00 y las 24:00 UTC falla si Node no corre en hora de Madrid. Lánzalo con `TZ=Europe/Madrid npm run e2e` (no es del movimiento).
 
+
+## 14. Evaluación verificable, cuadernos y transparencia (v7, 4 de diciembre de 2026)
+
+Principio: **lo que certifica se decide en el servidor**. Los cuestionarios de práctica y de módulo siguen en el navegador; el examen final, el proyecto y los
+certificados son verificables con cuenta propia (fuera de claude.ai). Sin cuenta o en claude.ai, el examen es de práctica (con aviso) y el proyecto, autoevaluado.
+
+**Esquema** (`supabase/migraciones/2026-12-04-evaluacion.sql`, aplicado como `evaluacion_verificable` y `examen_ruta_pocos_temas`):
+
+| Objeto | Qué es | Acceso |
+|---|---|---|
+| `banco_examen(id 'mN-<md5>', curso, q, o, a, e, t, tema, num, codigo, negocio, activo)` | banco privado del examen (se carga aparte, nunca en el repositorio) | RLS sin políticas y sin permisos: nadie lo lee |
+| `intentos_examen(id, user_id, curso, variante, ruta, modo, preguntas, respuestas, inicio, limite, enviado, aciertos, total, aprobado, repasar)` | intentos | su dueño lee; se escribe solo por RPC |
+| `entregas(id, user_id, curso, variante, version, url_repo, url_demo, memoria, creado, estado, resuelto)` | proyecto (una activa por curso; `pendiente`·`aprobada`·`a_mejorar`·`sustituida`) | su dueño lee; RPC |
+| `revisiones`, `asignaciones` | revisiones anónimas y entregas asignadas a quien revisa | solo RPC |
+| `certificados(codigo 'EA-XXXX-XXXX-XXXX-XXXX', user_id, objetivo, tipo, variante, nombre, emitido, detalle, revocado)` | certificado de curso o de ruta | su dueño lee; verificación pública por RPC |
+| `privado.rutas_cursos(ruta, curso, variante, temas, proyecto)`, `privado.rubricas(curso, variante, n)` | configuración: temas del examen por ruta y número de criterios | esquema no expuesto |
+
+**RPC** (todas `security definer` con `search_path = ''`; internas en `privado`): `empezar_examen(curso, variante, ruta, modo)` (10 preguntas sin `a` ni `e`,
+temas distintos, sin repetir las vistas mientras queden; 60 min; si suspendiste hace < 24 h, error `espera` con la hora en `details`), `enviar_examen(intento,
+respuestas)` (aciertos, total, aprobado con 8/10 o 9/10 en «Ya lo domino», temas a repasar), `enviar_entrega(curso, variante, url_repo, url_demo, memoria)`,
+`mi_entrega(curso)`, `pedir_entrega_para_revisar(curso[, entrega])` (solo con el examen aprobado en el servidor, o admin), `enviar_revision(entrega, niveles,
+comentario)` (aprobada con 2 revisiones sin ningún 0 o con la de un admin; «a mejorar» con un 0), `emitir_certificado(objetivo[, variante])` (curso `mN` o ruta),
+`revocar_certificado(codigo)`, `verificar_certificado(codigo)` (también `anon`), `estado_evaluacion()` (resumen para la interfaz), `admin_resumen()`.
+Errores: `message` = clave (`espera`, `sin_examen`, `no_asignada`, `propia`, `niveles`, `comentario`, `sin_nombre`, `no_cumple`…) traducida en `src/lib/evaluacion.js`.
+Las reglas están duplicadas a propósito en `src/lib/evaluacion-reglas.js` (las usa el doble de las pruebas): si cambias una, cambia las dos.
+
+**Cargar el banco** (privado): `node scratchpad/v7/cargar-banco.mjs` genera `sql/banco-mN.sql` y `sql/config.sql` (idempotentes) que se aplican con
+`execute_sql` del MCP de Supabase. Quién gestiona: añade su `user_id` a `admins` en el panel de Supabase.
+
+**Interfaz:** `src/lib/evaluacion.js` (bajo demanda: RPC y textos), `components/eval/` (`ExamenServidor`, `Entrega`, `Certificados`), vistas `Revisar`,
+`Verificar`, `Admin`, `Incluye`; Mi progreso con «Tus certificados» (`#expediente/certificados`) y la «Constancia de formación en IA» (`#expediente/alfabetizacion`,
+`src/lib/alfabetizacion.js`: CSV, documento imprimible y combinar CSV de equipo). Cuadernos: `components/player/Cuaderno.svelte`; plantillas de trabajo por
+módulo y de proyecto: `src/lib/plantillas.js`.
+
+**Pruebas v7:** Vitest `tests/evaluacion.test.js` (selección, corrección, estados y validaciones; recorridos con el doble) y `tests/v7-rutas.test.js` (horas por ruta
+frente a las cifras de `ROUTES`, alcance con temas y proyectos, cuadernos, «Solo recursos gratuitos», bancos separados, migración v6 → v7). Playwright:
+`tests/cuentas/evaluacion.spec.js`, `tests/e2e/v7.spec.js`, `tests/v5/06-estado-real-v6.spec.js`. Seguridad del servidor probada con SQL (transacción que se
+deshace, `set role authenticated`/`anon` y `request.jwt.claims`): ver el informe de la integración v7.

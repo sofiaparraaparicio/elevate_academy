@@ -2,8 +2,8 @@
  "regla": "min = max(10, múltiplo de 5 hacia arriba de ceil(palabras/180) + práctica)",
  "cursos": {
   "m1": {
-   "antes": 315,
-   "despues": 130,
+   "antes": 600,
+   "despues": 240,
    "temas": [
     {
      "id": "m1-que-es",
@@ -44,7 +44,7 @@
      "id": "m1-limites",
      "antes": 45,
      "despues": 15,
-     "palabras": 978,
+     "palabras": 1045,
      "practica": 5
     },
     {
@@ -58,21 +58,70 @@
      "id": "m1-trabajo",
      "antes": 40,
      "despues": 15,
-     "palabras": 840,
+     "palabras": 843,
      "practica": 8
     },
     {
      "id": "m1-riesgos-trabajo",
      "antes": 40,
      "despues": 20,
-     "palabras": 1333,
+     "palabras": 1354,
      "practica": 10
+    },
+    {
+     "id": "m1-alfabetizacion",
+     "antes": 35,
+     "despues": 15,
+     "palabras": 1059,
+     "practica": 8
+    },
+    {
+     "id": "m1-prod-metricas",
+     "antes": 40,
+     "despues": 15,
+     "palabras": 753,
+     "practica": 8
+    },
+    {
+     "id": "m1-prod-incertidumbre",
+     "antes": 40,
+     "despues": 15,
+     "palabras": 777,
+     "practica": 8
+    },
+    {
+     "id": "m1-prod-economia",
+     "antes": 50,
+     "despues": 20,
+     "palabras": 1043,
+     "practica": 10
+    },
+    {
+     "id": "m1-prod-proveedor",
+     "antes": 40,
+     "despues": 15,
+     "palabras": 745,
+     "practica": 8
+    },
+    {
+     "id": "m1-prod-prd",
+     "antes": 35,
+     "despues": 15,
+     "palabras": 731,
+     "practica": 10
+    },
+    {
+     "id": "m1-prod-business",
+     "antes": 45,
+     "despues": 15,
+     "palabras": 676,
+     "practica": 8
     }
    ]
   },
   "m2": {
-   "antes": 650,
-   "despues": 250,
+   "antes": 675,
+   "despues": 275,
    "temas": [
     {
      "id": "m2-colab",
@@ -94,6 +143,13 @@
      "despues": 15,
      "palabras": 304,
      "practica": 9
+    },
+    {
+     "id": "m2-otro-lenguaje",
+     "antes": 25,
+     "despues": 25,
+     "palabras": 638,
+     "practica": 18
     },
     {
      "id": "m2-numpy",
@@ -168,8 +224,8 @@
    ]
   },
   "m3": {
-   "antes": 615,
-   "despues": 285,
+   "antes": 655,
+   "despues": 340,
    "temas": [
     {
      "id": "m3-repaso",
@@ -216,9 +272,9 @@
     {
      "id": "m3-taylor",
      "antes": 60,
-     "despues": 35,
-     "palabras": 1443,
-     "practica": 24
+     "despues": 40,
+     "palabras": 1918,
+     "practica": 28
     },
     {
      "id": "m3-distribuciones",
@@ -258,22 +314,29 @@
     {
      "id": "m3-estadistica",
      "antes": 45,
-     "despues": 20,
-     "palabras": 533,
-     "practica": 14
+     "despues": 25,
+     "palabras": 690,
+     "practica": 17
     },
     {
      "id": "m3-ab",
      "antes": 60,
-     "despues": 25,
-     "palabras": 1180,
+     "despues": 30,
+     "palabras": 1281,
      "practica": 18
+    },
+    {
+     "id": "m3-ab-tienda",
+     "antes": 40,
+     "despues": 40,
+     "palabras": 1714,
+     "practica": 29
     }
    ]
   },
   "m4": {
-   "antes": 545,
-   "despues": 230,
+   "antes": 880,
+   "despues": 370,
    "temas": [
     {
      "id": "m4-supervisado",
@@ -286,7 +349,7 @@
      "id": "m4-validacion",
      "antes": 45,
      "despues": 15,
-     "palabras": 671,
+     "palabras": 690,
      "practica": 11
     },
     {
@@ -300,14 +363,14 @@
      "id": "m4-lineales",
      "antes": 70,
      "despues": 35,
-     "palabras": 1553,
+     "palabras": 1794,
      "practica": 22
     },
     {
      "id": "m4-metricas",
      "antes": 45,
      "despues": 15,
-     "palabras": 496,
+     "palabras": 621,
      "practica": 9
     },
     {
@@ -342,28 +405,70 @@
      "id": "m4-flujo",
      "antes": 50,
      "despues": 20,
-     "palabras": 756,
+     "palabras": 839,
      "practica": 15
     },
     {
      "id": "m4-series",
      "antes": 45,
      "despues": 20,
-     "palabras": 416,
+     "palabras": 465,
      "practica": 13
     },
     {
      "id": "m4-incertidumbre",
+     "antes": 55,
+     "despues": 20,
+     "palabras": 757,
+     "practica": 15
+    },
+    {
+     "id": "m4-prev-plantear",
+     "antes": 40,
+     "despues": 25,
+     "palabras": 1195,
+     "practica": 15
+    },
+    {
+     "id": "m4-prev-metricas",
+     "antes": 40,
+     "despues": 25,
+     "palabras": 952,
+     "practica": 15
+    },
+    {
+     "id": "m4-prev-estadisticos",
+     "antes": 40,
+     "despues": 20,
+     "palabras": 668,
+     "practica": 13
+    },
+    {
+     "id": "m4-prev-global",
+     "antes": 40,
+     "despues": 25,
+     "palabras": 561,
+     "practica": 18
+    },
+    {
+     "id": "m4-prev-retail",
      "antes": 45,
+     "despues": 25,
+     "palabras": 948,
+     "practica": 15
+    },
+    {
+     "id": "m4-prev-proyecto",
+     "antes": 120,
      "despues": 15,
-     "palabras": 439,
-     "practica": 10
+     "palabras": 921,
+     "practica": 5
     }
    ]
   },
   "m5": {
-   "antes": 470,
-   "despues": 205,
+   "antes": 455,
+   "despues": 235,
    "temas": [
     {
      "id": "m5-neurona",
@@ -409,9 +514,9 @@
     },
     {
      "id": "m5-normreg",
-     "antes": 35,
-     "despues": 10,
-     "palabras": 498,
+     "antes": 15,
+     "despues": 15,
+     "palabras": 545,
      "practica": 7
     },
     {
@@ -423,10 +528,17 @@
     },
     {
      "id": "m5-guardar-gpu",
-     "antes": 40,
+     "antes": 20,
      "despues": 20,
-     "palabras": 580,
+     "palabras": 600,
      "practica": 13
+    },
+    {
+     "id": "m5-escala",
+     "antes": 25,
+     "despues": 25,
+     "palabras": 985,
+     "practica": 15
     },
     {
      "id": "m5-cnn",
@@ -445,8 +557,8 @@
    ]
   },
   "m6": {
-   "antes": 630,
-   "despues": 265,
+   "antes": 520,
+   "despues": 325,
    "temas": [
     {
      "id": "m6-tokens",
@@ -471,23 +583,30 @@
     },
     {
      "id": "m6-numpy",
-     "antes": 45,
+     "antes": 20,
      "despues": 20,
-     "palabras": 407,
+     "palabras": 425,
      "practica": 17
     },
     {
      "id": "m6-bloque",
-     "antes": 35,
+     "antes": 10,
      "despues": 10,
-     "palabras": 434,
+     "palabras": 448,
      "practica": 7
     },
     {
-     "id": "m6-moe",
-     "antes": 40,
+     "id": "m6-minigpt",
+     "antes": 20,
      "despues": 20,
-     "palabras": 627,
+     "palabras": 853,
+     "practica": 12
+    },
+    {
+     "id": "m6-moe",
+     "antes": 20,
+     "despues": 20,
+     "palabras": 683,
      "practica": 12
     },
     {
@@ -499,10 +618,17 @@
     },
     {
      "id": "m6-post",
-     "antes": 45,
+     "antes": 15,
      "despues": 15,
-     "palabras": 825,
+     "palabras": 854,
      "practica": 9
+    },
+    {
+     "id": "m6-refuerzo",
+     "antes": 25,
+     "despues": 25,
+     "palabras": 1254,
+     "practica": 16
     },
     {
      "id": "m6-destilacion",
@@ -520,17 +646,17 @@
     },
     {
      "id": "m6-razonamiento",
-     "antes": 35,
+     "antes": 15,
      "despues": 15,
-     "palabras": 654,
+     "palabras": 696,
      "practica": 8
     },
     {
      "id": "m6-contexto",
-     "antes": 40,
+     "antes": 15,
      "despues": 15,
-     "palabras": 576,
-     "practica": 8
+     "palabras": 800,
+     "practica": 9
     },
     {
      "id": "m6-lora",
@@ -555,16 +681,23 @@
     },
     {
      "id": "m6-multimodal",
-     "antes": 45,
+     "antes": 20,
      "despues": 20,
-     "palabras": 826,
+     "palabras": 879,
      "practica": 14
+    },
+    {
+     "id": "m6-interpretabilidad",
+     "antes": 15,
+     "despues": 15,
+     "palabras": 992,
+     "practica": 7
     }
    ]
   },
   "m7": {
-   "antes": 560,
-   "despues": 230,
+   "antes": 615,
+   "despues": 300,
    "temas": [
     {
      "id": "m7-prompts",
@@ -595,38 +728,52 @@
      "practica": 10
     },
     {
+     "id": "m7-rag-real",
+     "antes": 30,
+     "despues": 30,
+     "palabras": 1334,
+     "practica": 20
+    },
+    {
      "id": "m7-herramientas",
      "antes": 55,
-     "despues": 25,
-     "palabras": 643,
-     "practica": 19
+     "despues": 30,
+     "palabras": 793,
+     "practica": 25
     },
     {
      "id": "m7-api",
      "antes": 65,
      "despues": 40,
-     "palabras": 921,
+     "palabras": 1200,
      "practica": 31
     },
     {
      "id": "m7-agentes",
      "antes": 60,
      "despues": 20,
-     "palabras": 986,
+     "palabras": 1146,
      "practica": 10
     },
     {
      "id": "m7-eval",
      "antes": 60,
+     "despues": 35,
+     "palabras": 1076,
+     "practica": 26
+    },
+    {
+     "id": "m7-caso-negocio",
+     "antes": 25,
      "despues": 25,
-     "palabras": 812,
-     "practica": 19
+     "palabras": 1506,
+     "practica": 13
     },
     {
      "id": "m7-seguridad",
      "antes": 50,
      "despues": 15,
-     "palabras": 899,
+     "palabras": 900,
      "practica": 8
     },
     {
@@ -640,14 +787,14 @@
      "id": "m7-plantilla",
      "antes": 40,
      "despues": 15,
-     "palabras": 444,
+     "palabras": 605,
      "practica": 10
     }
    ]
   },
   "m8": {
-   "antes": 785,
-   "despues": 275,
+   "antes": 995,
+   "despues": 405,
    "temas": [
     {
      "id": "m8-ciclo",
@@ -681,21 +828,21 @@
      "id": "m8-practica",
      "antes": 240,
      "despues": 50,
-     "palabras": 807,
+     "palabras": 937,
      "practica": 41
     },
     {
      "id": "m8-llmops",
      "antes": 55,
      "despues": 30,
-     "palabras": 926,
+     "palabras": 951,
      "practica": 22
     },
     {
      "id": "m8-responsable",
      "antes": 55,
      "despues": 20,
-     "palabras": 1021,
+     "palabras": 1108,
      "practica": 10
     },
     {
@@ -709,28 +856,63 @@
      "id": "m8-reglamento",
      "antes": 60,
      "despues": 25,
-     "palabras": 1844,
+     "palabras": 2255,
      "practica": 10
     },
     {
      "id": "m8-proveedores",
      "antes": 35,
-     "despues": 10,
-     "palabras": 880,
+     "despues": 15,
+     "palabras": 955,
      "practica": 5
+    },
+    {
+     "id": "m8-inventario",
+     "antes": 45,
+     "despues": 25,
+     "palabras": 1909,
+     "practica": 13
+    },
+    {
+     "id": "m8-obligaciones",
+     "antes": 40,
+     "despues": 25,
+     "palabras": 1613,
+     "practica": 13
+    },
+    {
+     "id": "m8-rgpd-modelos",
+     "antes": 35,
+     "despues": 20,
+     "palabras": 1413,
+     "practica": 10
+    },
+    {
+     "id": "m8-caso-credito",
+     "antes": 60,
+     "despues": 30,
+     "palabras": 1893,
+     "practica": 16
+    },
+    {
+     "id": "m8-financiero",
+     "antes": 30,
+     "despues": 20,
+     "palabras": 1426,
+     "practica": 10
     },
     {
      "id": "m8-tfi",
      "antes": 45,
-     "despues": 10,
-     "palabras": 870,
+     "despues": 15,
+     "palabras": 931,
      "practica": 5
     },
     {
      "id": "m8-empleo",
      "antes": 60,
      "despues": 25,
-     "palabras": 1261,
+     "palabras": 1328,
      "practica": 13
     }
    ]

@@ -65,7 +65,7 @@
       <div><dt>Nivel</dt><dd>{st.nivel}</dd></div>
       <div><dt>Duración</dt><dd>unas {hS(cu.horasCurso(mi))}</dd></div>
       <div><dt>Módulos</dt><dd>{nMods(mi)}{st.mods.some(x => x.final) ? ' y evaluación final' : ''}</dd></div>
-      <div><dt>Antes de empezar</dt><dd>{@html m.pre}</dd></div>
+      <div><dt>Antes de empezar</dt><dd>{#if cu.ROUTE().id !== 'completo' && cu.courseStat(mi).inR}{@const prev = cu.routeMods().filter(i => i < mi)}En tu ruta, {prev.length ? (prev.length === 1 ? 'el curso ' : 'los cursos ') + prev.map(i => i + 1).join(', ').replace(/, (\d+)$/, ' y $1') : 'nada: puedes empezar por aquí'}. <span class="fine">En el programa completo: {@html m.pre}</span>{:else}{@html m.pre}{/if}</dd></div>
     </dl>
     {#if examen}
       <p class="fine dom">¿Ya dominas este curso? Preséntate al <a href={cu.elLink(mi, examen)}>examen final</a> con «Ya lo domino»: con 9 de 10 se acreditan los cuestionarios de módulo y los recursos de tu ruta, salvo el proyecto.</p>

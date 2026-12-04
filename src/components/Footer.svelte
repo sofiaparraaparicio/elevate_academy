@@ -3,7 +3,7 @@
   import Isotipo from './Isotipo.svelte';
   import Logo from './Logo.svelte';
   import {activo} from '../lib/router.svelte.js';
-  const LINKS = [['#inicio', 'Inicio'], ['#estado', 'Estado de la IA'], ['#plan', 'Programa'], ['#laboratorio', 'Laboratorio'], ['#glosario', 'Glosario'], ['#biblioteca', 'Biblioteca'], ['#expediente', 'Mi progreso'], ['#accesibilidad', 'Accesibilidad'], ['#privacidad', 'Privacidad']];
+  const LINKS = [['#inicio', 'Inicio'], ['#estado', 'Estado de la IA'], ['#plan', 'Programa'], ['#laboratorio', 'Laboratorio'], ['#glosario', 'Glosario'], ['#biblioteca', 'Biblioteca'], ['#expediente', 'Mi progreso'], ['#incluye', 'Qué incluye'], ['#verificar', 'Verificar un certificado'], ['#accesibilidad', 'Accesibilidad'], ['#privacidad', 'Privacidad']];
 </script>
 
 <footer class="foot on-dark">

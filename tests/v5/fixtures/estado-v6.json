@@ -1,0 +1,338 @@
+{
+ "generado": "2026-12-04T12:47:57.595Z",
+ "commit": "78bfb05",
+ "localStorage": {
+  "umachina-progreso-v2": {
+   "schema": 2,
+   "e": 0,
+   "r": {
+    "mig:v5": [
+     1,
+     1793610000000,
+     "3ngdglap"
+    ],
+    "mig:v6": [
+     1,
+     1793610000001,
+     "3ngdglap"
+    ],
+    "route": [
+     "datos",
+     1793610000002,
+     "3ngdglap"
+    ],
+    "pace": [
+     8,
+     1793610000003,
+     "3ngdglap"
+    ],
+    "wk:2026-W45:lv": [
+     "completo",
+     1793610000004,
+     "3ngdglap"
+    ],
+    "wk:2026-W45:h": [
+     6,
+     1793610000005,
+     "3ngdglap"
+    ],
+    "start": [
+     "2026-11-02",
+     1793610000006,
+     "3ngdglap"
+    ],
+    "plan:2026-W45": [
+     {
+      "m": 0,
+      "goal": "Terminar el módulo 1 del curso 1"
+     },
+     1793610000007,
+     "3ngdglap"
+    ],
+    "done:m1h": [
+     1,
+     1793610000008,
+     "3ngdglap"
+    ],
+    "act:2026-W45:done:m1h": [
+     1,
+     1793610000009,
+     "3ngdglap"
+    ],
+    "cstart:m1": [
+     "2026-11-02",
+     1793610000010,
+     "3ngdglap"
+    ],
+    "done:m1c": [
+     1,
+     1793613600000,
+     "3ngdglap"
+    ],
+    "act:2026-W45:done:m1c": [
+     1,
+     1793613600001,
+     "3ngdglap"
+    ],
+    "known:m1i": [
+     1,
+     1793613600002,
+     "3ngdglap"
+    ],
+    "last": [
+     "modulo-4/m4-s1/tema-m4-validacion",
+     1795453200001,
+     "3ngdglap"
+    ],
+    "lastc:m1": [
+     "m1-s1/tema-m1-que-es",
+     1793613600005,
+     "3ngdglap"
+    ],
+    "lec:m1:m1-que-es": [
+     1,
+     1793613600006,
+     "3ngdglap"
+    ],
+    "tc:m1:m1-que-es": [
+     {
+      "d": "2026-11-02",
+      "ok": 2,
+      "n": 2,
+      "read": 0
+     },
+     1793617200002,
+     "3ngdglap"
+    ],
+    "act:2026-W45:tc:m1:m1-que-es": [
+     1,
+     1793617200004,
+     "3ngdglap"
+    ],
+    "mqc:m1:m1-s1": [
+     null,
+     1793624400007,
+     "3ngdglap"
+    ],
+    "mqa:m1:m1-s1:mvz9nog0": [
+     {
+      "d": 1793624400000,
+      "ok": 5,
+      "n": 5,
+      "pass": true,
+      "q": [
+       "m1:q0",
+       "m1:b7",
+       "m1:q1",
+       "m1:b1",
+       "m1:b4"
+      ],
+      "r": [
+       1,
+       2,
+       0,
+       3,
+       2
+      ]
+     },
+     1793624400006,
+     "3ngdglap"
+    ],
+    "act:2026-W45:mq:m1:m1-s1:mvz9nog0": [
+     1,
+     1793624400008,
+     "3ngdglap"
+    ],
+    "cur:m2": [
+     null,
+     1793710800012,
+     "3ngdglap"
+    ],
+    "att:m2:mw0p3j40": [
+     {
+      "d": 1793710800000,
+      "mode": "dom",
+      "ok": 10,
+      "n": 10,
+      "pass": true,
+      "q": [
+       "m2:b4",
+       "m2:b5",
+       "m2:b9",
+       "m2:b6",
+       "m2:b13",
+       "m2:b0",
+       "m2:q5",
+       "m2:b14",
+       "m2:q6",
+       "m2:b17"
+      ],
+      "r": [
+       2,
+       1,
+       3,
+       3,
+       2,
+       0,
+       0,
+       2,
+       3,
+       0
+      ]
+     },
+     1793710800011,
+     "3ngdglap"
+    ],
+    "act:2026-W45:dom:m2:mw0p3j40": [
+     1,
+     1793710800013,
+     "3ngdglap"
+    ],
+    "pass:m2": [
+     {
+      "d": "2026-11-03",
+      "via": "dom",
+      "ok": 10,
+      "n": 10
+     },
+     1793710800014,
+     "3ngdglap"
+    ],
+    "rev:m2": [
+     {
+      "step": 0,
+      "next": "2026-11-05",
+      "base": "2026-11-03",
+      "last": ""
+     },
+     1793710800015,
+     "3ngdglap"
+    ],
+    "rub:m5:0": [
+     2,
+     1793721600000,
+     "3ngdglap"
+    ],
+    "rub:m5:1": [
+     1,
+     1793721600001,
+     "3ngdglap"
+    ],
+    "rub:m5:2": [
+     1,
+     1793721600002,
+     "3ngdglap"
+    ],
+    "rub:m5:3": [
+     2,
+     1793721600003,
+     "3ngdglap"
+    ],
+    "rub:m5:4": [
+     1,
+     1793721600004,
+     "3ngdglap"
+    ],
+    "rubu:m5": [
+     "https://github.com/lucia/clasificador",
+     1793721600005,
+     "3ngdglap"
+    ],
+    "act:2026-W45:proj:m5": [
+     1,
+     1793721600006,
+     "3ngdglap"
+    ],
+    "rub:m7:0": [
+     1,
+     1793721600007,
+     "3ngdglap"
+    ],
+    "rub:m7:1": [
+     2,
+     1793721600008,
+     "3ngdglap"
+    ],
+    "rub:m7:2": [
+     1,
+     1793721600009,
+     "3ngdglap"
+    ],
+    "rub:m7:3": [
+     1,
+     1793721600010,
+     "3ngdglap"
+    ],
+    "rub:m7:4": [
+     1,
+     1793721600011,
+     "3ngdglap"
+    ],
+    "rub:m6:0": [
+     1,
+     1793721600012,
+     "3ngdglap"
+    ],
+    "rub:m6:1": [
+     0,
+     1793721600013,
+     "3ngdglap"
+    ],
+    "rub:m6:2": [
+     1,
+     1793721600014,
+     "3ngdglap"
+    ],
+    "labc:m5:playground": [
+     1,
+     1793721600015,
+     "3ngdglap"
+    ],
+    "name": [
+     "Lucía Prueba",
+     1793721600017,
+     "3ngdglap"
+    ],
+    "cstart:m8": [
+     "2026-11-03",
+     1793721600018,
+     "3ngdglap"
+    ],
+    "lastc:m8": [
+     "m8-s1/tema-m8-ciclo",
+     1793721600020,
+     "3ngdglap"
+    ],
+    "cdl:m8": [
+     {
+      "from": "2026-11-23",
+      "k": 0
+     },
+     1795449600000,
+     "3ngdglap"
+    ],
+    "cstart:m4": [
+     "2026-11-23",
+     1795453200000,
+     "3ngdglap"
+    ],
+    "lastc:m4": [
+     "m4-s1/tema-m4-validacion",
+     1795453200002,
+     "3ngdglap"
+    ]
+   }
+  },
+  "umachina-notas-v2": {
+   "schema": 2,
+   "e": 0,
+   "r": {
+    "n:m3": [
+     "Mis notas del curso 3: repasar la regla de la cadena.",
+     1793721600016,
+     "3ngdglap"
+    ]
+   }
+  }
+ }
+}

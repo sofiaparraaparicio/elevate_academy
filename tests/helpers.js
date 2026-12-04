@@ -2,6 +2,10 @@
 import * as D from '../src/data/programa.js';
 import IDX from '../src/data/indice.js';
 import EST from '../src/data/estructura.js';
+import NB from '../src/data/cuadernos.js';
+import * as TX from '../src/data/textos.js';
+import {fundirTextos} from '../src/lib/textos.js';
+fundirTextos(D, TX);
 import {crearMotor} from '../src/lib/motor.js';
 
 export {D, IDX, EST};
@@ -13,7 +17,7 @@ export const brokenStorage = () => ({getItem: () => {throw new Error('no')}, set
 export const loadApunte = mid => import(`../src/data/apuntes/${mid}.js`);
 /* documento v2 a partir de {clave: valor} */
 export const v2 = (r, e = 0, t = 1000) => ({schema: 2, e, r: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Array.isArray(v) ? v : [v, t, 'seed']]))});
-export const motor = (opts = {}) => crearMotor({D, IDX, EST, storage: opts.storage || memStorage(opts.ls || {}), session: opts.session || memStorage(), claude: opts.claude || null, loadApunte, ...opts});
+export const motor = (opts = {}) => crearMotor({D, IDX, EST, NB, storage: opts.storage || memStorage(opts.ls || {}), session: opts.session || memStorage(), claude: opts.claude || null, loadApunte, ...opts});
 
 /* nube falsa con la misma interfaz que window.claude: db.doc(path).set/delete/onSnapshot, db.collection().onSnapshot, user, downloads */
 export function fakeCloud({uid = 'u1', editor = false, profiles = {}} = {}) {

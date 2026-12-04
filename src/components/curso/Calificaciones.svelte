@@ -27,7 +27,7 @@
     const ahora = Date.now();
     if (x.e.type === 'quiz') {const s0 = x.s0; return s0.cur ? {t: 'En curso', k: 'cur'} : s0.lock > ahora ? {t: `Nuevo intento desde el ${dateTime(s0.lock)}`, k: 'no'} : s0.last ? {t: 'Puedes volver a intentarlo', k: 'no'} : {t: 'Sin empezar', k: 'pend'}}
     if (x.e.type === 'examen') {const l = cu.lastAtt(mid), lk = cu.lockUntil(mid); return g('cur:' + mid) ? {t: 'En curso', k: 'cur'} : lk > ahora ? {t: `Nuevo intento desde el ${dateTime(lk)}`, k: 'no'} : l ? {t: 'Puedes volver a intentarlo', k: 'no'} : {t: 'Sin empezar', k: 'pend'}}
-    if (x.e.type === 'proyecto') return x.p.rated ? {t: `Autoevaluado en ${x.p.rated} de ${x.p.crit.length} criterios`, k: 'cur'} : {t: 'Sin entregar', k: 'pend'};
+    if (x.e.type === 'proyecto') return x.p.revisado ? {t: 'Aprobado en la revisión', k: 'ok'} : x.p.rated ? {t: `Autoevaluado en ${x.p.rated} de ${x.p.crit.length} criterios`, k: 'cur'} : {t: 'Sin entregar', k: 'pend'};
     return {t: '', k: 'pend'};
   };
   const nombre = x => x.e.type === 'quiz' ? strip(cu.modOf(mi, x.e.mod)?.t || x.e.title) : x.e.title;
@@ -90,6 +90,7 @@
       {/each}
     </ul>
     <p class="suma fine">Los pesos suman 100: cuestionarios de módulo 40, examen final 35 y proyecto 25, repartidos entre los elementos de tu ruta.</p>
+    <p class="fine rv">Con cuenta, el examen final se corrige en el servidor y tu proyecto lo revisan otras personas. Si ya aprobaste el examen de este curso, <a href="#revisar/{mid}">revisa proyectos de otras personas</a>: es una buena forma de aprender.</p>
   {/if}
 
   {#if c.inR}

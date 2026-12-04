@@ -23,7 +23,7 @@ export default function precargaVista() {
           if (m) V[m[1]] = [...deps(c.fileName), ...c.dynamicImports.filter(f => /src\/data\/(?!apuntes)/.test(byFile.get(f)?.facadeModuleId || '')).flatMap(deps)].filter((f, i, a) => !core.has(f) && a.indexOf(f) === i);
           m = /src\/data\/apuntes\/(m\d+)\.js$/.exec(id); if (m) AP[m[1]] = [c.fileName];
         }
-        const script = `<script>(function(){try{var V=${JSON.stringify(V)},A=${JSON.stringify(AP)},O={leccion:'Estado',caduca:'Estado',estado:'Estado',top:'Inicio',inicio:'Inicio',semana:'Inicio',itinerario:'Plan',programa:'Plan',plan:'Plan',laboratorio:'Laboratorio',glosario:'Glosario',biblioteca:'Biblioteca',expediente:'Expediente',accesibilidad:'Accesibilidad',ui:'UI'};
+        const script = `<script>(function(){try{var V=${JSON.stringify(V)},A=${JSON.stringify(AP)},O={leccion:'Estado',caduca:'Estado',estado:'Estado',top:'Inicio',inicio:'Inicio',semana:'Inicio',itinerario:'Plan',programa:'Plan',plan:'Plan',laboratorio:'Laboratorio',glosario:'Glosario',biblioteca:'Biblioteca',expediente:'Expediente',accesibilidad:'Accesibilidad',ui:'UI',incluye:'Incluye',revisar:'Revisar',verificar:'Verificar',admin:'Admin'};
 var h=decodeURIComponent(location.hash.slice(1)),p=h.split('/'),v=O[p[0]||'inicio'],f=[],m=/^(?:modulo-|m)(\\d)$/.exec(p[0]);
 if(m){if(p.length>2||(p[1]&&!/^(info|calificaciones|notas|recursos|s-|i-)/.test(p[1]))){v='Player';f=f.concat(A['m'+m[1]]||[])}else v='Curso'}else if(/^lab-/.test(p[0]))v='Lab';
 f=f.concat(V[v]||V.Inicio||[]);f.forEach(function(x){var l=document.createElement('link');if(/\\.css$/.test(x)){l.rel='preload';l.as='style'}else l.rel='modulepreload';l.crossOrigin='';l.href='./'+x;document.head.appendChild(l)})}catch(e){}})()</script>`;

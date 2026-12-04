@@ -1,20 +1,29 @@
-<!-- Proyecto del curso: estado (aprobado o qué falta), los recursos del proyecto con su casilla, y la rúbrica para
-     autoevaluarte (se aprueba con «Cumple» o más en todos los criterios) con el enlace a tu proyecto.
+<!-- Proyecto del curso: estado (aprobado o qué falta), los recursos del proyecto de TU RUTA con su casilla, la plantilla del
+     proyecto (zip y GitHub), la rúbrica de tu ruta (rubrica.negocio en las rutas sin código, si existe) para autoevaluarte
+     (paso previo opcional) y, con cuenta, la entrega para la revisión entre estudiantes (../eval/Entrega.svelte, bajo demanda).
      Props: mi, e (elemento proyecto), ap (apuntes: textos de la rúbrica), fallo, reintentar(). -->
 <script>
   import {untrack} from 'svelte';
   import Button from '../ui/Button.svelte';
   import Badge from '../ui/Badge.svelte';
   import Skeleton from '../ui/Skeleton.svelte';
-  import {A, cu, g, datos, say} from '../../lib/store.svelte.js';
+  import {A, cu, g, datos, say, textos, cargarTextos} from '../../lib/store.svelte.js';
+  cargarTextos();
   import {fmt, NB, strip} from '../../lib/util.js';
+  import {cuenta} from '../../lib/cuenta.svelte.js';
+  import {plantillaProyecto, PLANTILLAS} from '../../lib/plantillas.js';
   let {mi, e, ap = null, fallo = '', reintentar} = $props();
   const mid = untrack(() => datos.M[mi].id);
   const p = $derived(cu.projState(mi));
-  const items = $derived(cu.structOf(mi).proyecto);
-  const rub = $derived(ap && ap.rubrica ? ap.rubrica : null);
+  const items = $derived(e.pjs || cu.structOf(mi).pjs || cu.structOf(mi).proyecto);
+  const rb = $derived(cu.rubOf(mi));
+  const rub = $derived(ap && ap.rubrica ? (rb && rb.pre === 'rubn' && ap.rubrica.negocio ? ap.rubrica.negocio : ap.rubrica) : null);
   const crit = $derived(rub && Array.isArray(rub.criterios) ? rub.criterios.filter(c => c && typeof c.c === 'string' && Array.isArray(c.niveles)) : []);
-  const lv = $derived(crit.map((c, j) => g(`rub:${mid}:${j}`)));
+  const lv = $derived(crit.map((c, j) => g(`${rb ? rb.pre : 'rub'}:${mid}:${j}`)));
+  const pla = $derived(plantillaProyecto(mi + 1, rb ? rb.variante : 'tecnica'));
+  const conServidor = $derived(cuenta.disponible && !!cuenta.sesion);
+  let Ent = $state(null);
+  $effect(() => {if (conServidor && !Ent) import('../eval/Entrega.svelte').then(m => {Ent = m.default})})
   const val = $derived(lv.filter(x => x != null).length);
   const okW = $derived(crit.reduce((s0, c, j) => s0 + (lv[j] >= 1 ? +c.peso || 0 : 0), 0));
   const topW = $derived(crit.reduce((s0, c, j) => s0 + (lv[j] === 2 ? +c.peso || 0 : 0), 0));
@@ -26,9 +35,33 @@
 </script>
 
 {#if p.pass}
-  <p class="estado"><Badge tone="ok">Aprobado</Badge> <span>{p.legacy ? 'Completado antes de la versión actual.' : 'Cumples o destacas en todos los criterios.'}</span></p>
+  <p class="estado"><Badge tone="ok">Aprobado</Badge> <span>{p.revisado ? 'Tu entrega está aprobada por la revisión entre estudiantes.' : p.legacy ? 'Completado antes de la versión actual.' : 'Cumples o destacas en todos los criterios.'}</span></p>
 {:else}
-  <p class="intro">Se aprueba con «Cumple» o más en todos los criterios de la rúbrica. Es una autoevaluación: nadie más la ve.</p>
+  <p class="intro">{conServidor ? 'Entrégalo abajo para que lo revisen otras dos personas que aprobaron el curso; antes, si quieres, autoevalúate con la rúbrica.' : 'Se aprueba con «Cumple» o más en todos los criterios de la rúbrica. La autoevaluación solo la ves tú; con una cuenta, además, puedes entregarlo para que lo revisen otras personas y contar para un certificado.'}</p>
+{/if}
+
+{#if pla}
+  <section class="sec" aria-labelledby="pj-pl">
+    <h2 id="pj-pl">Plantilla del proyecto</h2>
+    {#if pla.zip}
+      <p class="intro">Un repositorio mínimo listo para copiar{pla.sub ? ` (en tu ruta, la carpeta «${pla.sub}», sin código)` : ''}: instrucciones, código de partida, pruebas automáticas que comprueban el mínimo exigible y la integración continua de GitHub. Las pruebas en verde son la primera evidencia de calidad.</p>
+      <div class="pl-acts">
+        <Button variant="secondary" href={pla.zip} download>Descargar la plantilla (.zip)</Button>
+        <a class="pl-gh" href={pla.github} target="_blank" rel="noopener">Verla en GitHub<span class="sr"> (se abre en otra pestaña)</span></a>
+      </div>
+      <details class="gh"><summary>Cómo usarla en GitHub</summary>
+        <ol>
+          <li>Crea un repositorio nuevo en GitHub (público, para tu portafolio) y clónalo en tu ordenador.</li>
+          <li>Descomprime la plantilla y copia el contenido de la carpeta dentro de tu repositorio, de modo que <code>README.md</code> y <code>.github/</code> queden en la raíz.</li>
+          <li>Instala las dependencias de <code>requirements.txt</code> en un entorno virtual y ejecuta las pruebas con <code>pytest</code>: al principio fallan; tu trabajo es que pasen.</li>
+          <li>Sube los cambios (<code>git push</code>): la pestaña «Actions» de GitHub ejecuta las pruebas en cada envío. Entrega el enlace del repositorio con las pruebas en verde.</li>
+        </ol>
+      </details>
+    {:else if pla.plantillas}
+      <p class="intro">Plantillas de trabajo para este proyecto, sin código:</p>
+      <ul class="pl-list">{#each pla.plantillas as f (f)}<li><a href="plantillas/{f}" download>{PLANTILLAS[f] || f}</a></li>{/each}</ul>
+    {/if}
+  </section>
 {/if}
 
 {#if items.length}
@@ -42,7 +75,7 @@
           <div>
             {#if it.url}<a href={it.url} target="_blank" rel="noopener" class="t">{it.title}<span class="sr"> (se abre en otra pestaña)</span></a>{:else}<span class="t">{it.title}</span>{/if}
             <p class="fine">{it.by}{it.by ? ' · ' : ''}≈{NB}{fmt(it.h, 1)}{NB}h</p>
-            {#if it.note}<p class="note">{it.note}</p>{/if}
+            {#if textos.cargados && it.note}<p class="note">{it.note}</p>{/if}
           </div>
         </li>
       {/each}
@@ -50,8 +83,15 @@
   </section>
 {/if}
 
+{#if conServidor}
+  <section class="sec" aria-labelledby="pj-ent">
+    <h2 id="pj-ent">Entrega y revisiones</h2>
+    {#if Ent}<Ent {mi} variante={rb ? rb.variante : 'tecnica'} criterios={crit} />{:else}<div class="sk" aria-hidden="true"><Skeleton variant="block" height="160px" /></div>{/if}
+  </section>
+{/if}
+
 <section class="sec" aria-labelledby="pj-rub">
-  <h2 id="pj-rub">Rúbrica y autoevaluación</h2>
+  <h2 id="pj-rub">Rúbrica y autoevaluación{conServidor ? ' (opcional)' : ''}</h2>
   {#if fallo}
     <div class="aviso" role="alert"><p>{fallo}</p><p><button type="button" onclick={reintentar}>Volver a intentarlo</button></p></div>
   {:else if !ap}
@@ -113,6 +153,11 @@
   .f1{display:flex;flex-wrap:wrap;gap:8px}
   .f1 input{flex:1 1 240px}
   .err{color:var(--err);font-weight:600}
+  .pl-acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+  .pl-gh{font-weight:600}
+  .gh summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+  .gh ol{margin:0;padding-left:1.3em;display:grid;gap:6px;color:var(--ink-2);max-width:66ch}
+  .pl-list{margin:0;padding-left:1.2em;display:grid;gap:4px}
   .sk{display:grid;gap:var(--sp-4)}
   .aviso{padding:var(--sp-4);border:1px solid var(--warn);background:var(--warn-bg);border-radius:var(--r-m)}
   @media (forced-colors:active){.crit,.its li{border:1px solid CanvasText}.op.sel{outline:3px solid Highlight}}

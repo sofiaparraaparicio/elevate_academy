@@ -36,6 +36,7 @@ function estado(kind, {visto = true} = {}) {
     if (e.type === 'lectura') s(`lec:${mid}:${e.T.tk}`, 1);
     else if (e.type === 'practica') s(`tc:${mid}:${e.T.tk}`, {d: TODAY(), ok: 3, n: 3, read: 0});
     else if (e.type === 'lab') s(`labc:${mid}:${e.lab}`, 1);
+    else if (e.type === 'cuaderno') s(`nbc:${mid}:${e.mod}`, 1);
     else if (e.type === 'recurso') s('done:' + e.it.id, 1);
     else if (e.type === 'quiz') s(`mqa:${mid}:${e.mod}:a1`, {d: T0 - 864e5 * 20, ok: 5, n: 5, pass: true, q: [], r: []});
     else if (e.type === 'examen') s('pass:' + mid, {d: addDays(TODAY(), -9), via: 'dom', ok: 9, n: 10});
@@ -214,7 +215,7 @@ test.describe('Mi progreso', () => {
     await expect(page.locator('main h1')).toHaveText('Mi progreso');
     await expect(page.locator('.cifras .stat')).toHaveCount(4);
     await expect(page.locator('.ea-tb-cursos tbody tr')).toHaveCount(8);
-    await expect(page.locator('.ea-tb-cursos tbody tr').nth(2)).toContainText('51 %');
+    await expect(page.locator('.ea-tb-cursos tbody tr').nth(2)).toContainText('48 %');
     await expect(page.locator('.ea-tb-cursos tbody tr').nth(2)).toContainText('entregados');
     await expect(page.locator('.ea-tb-cursos [role=progressbar]')).toHaveCount(8);
     await expect(page.locator('main .btn.primary')).toHaveCount(1);
@@ -227,7 +228,7 @@ test.describe('Mi progreso', () => {
     expect(borde).not.toBe('dashed');
     /* documento de progreso */
     const dl = page.waitForEvent('download');
-    await page.getByRole('button', {name: 'Descargar'}).click();
+    await page.getByRole('button', {name: 'Descargar', exact: true}).click();
     expect((await dl).suggestedFilename()).toBe('mi-progreso-elevate-academy.html');
     expect(errs).toEqual([]);
   });

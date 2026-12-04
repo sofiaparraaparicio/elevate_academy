@@ -103,7 +103,7 @@
   .gr h2{font:700 var(--fs-2xl)/1 var(--font-disp);color:var(--link-strong);padding-bottom:var(--sp-2);border-bottom:2px solid var(--ink);margin-bottom:var(--sp-2)}
   dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp-7)}
   .it{padding:var(--sp-3) 0;border-bottom:1px solid var(--rule);break-inside:avoid}
-  dt{font:700 var(--fs-md)/1.35 var(--font-disp);color:var(--ink)}
+  dt{font:700 var(--fs-md)/1.35 var(--font-disp);color:var(--ink);overflow-wrap:anywhere}
   dd{margin:4px 0 0;font-size:var(--fs-sm);color:var(--ink-2)}
   .cu{display:inline-flex;align-items:center;min-height:28px;margin-left:2px;font-size:var(--fs-xs);font-weight:700;white-space:nowrap}
   :global(.cuerpo mark){background:color-mix(in srgb,var(--cyan) 35%,transparent);color:inherit;border-radius:2px;padding:0 1px}

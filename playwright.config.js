@@ -5,6 +5,10 @@
    - tests/cuentas/: cuentas propias con un doble de Supabase (nunca el Supabase real). */
 import {defineConfig} from '@playwright/test';
 
+/* Las pruebas generan estados con fechas en Node (TODAY(), semanas ISO) y el navegador corre en hora de Madrid: Node también,
+   para que no dependan de la hora a la que se lancen (entre las 23:00 y las 24:00 UTC el día no coincidía). Los procesos de
+   las pruebas heredan esta variable. */
+process.env.TZ = 'Europe/Madrid';
 const PORT = 4174, PRE = '/publicado/elevate/';
 process.env.BASE_URL = process.env.BASE_URL || `http://127.0.0.1:${PORT}${PRE}`;
 export default defineConfig({

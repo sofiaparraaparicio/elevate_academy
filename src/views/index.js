@@ -14,5 +14,9 @@ export const VIEWS = {
   player: () => import('./Player.svelte'),
   cuenta: () => import('./Cuenta.svelte'),
   privacidad: () => import('./Privacidad.svelte'),
-  ui: () => import('./UI.svelte')
+  ui: () => import('./UI.svelte'),
+  incluye: () => import('./Incluye.svelte'),
+  revisar: () => import('./Revisar.svelte'),
+  verificar: () => import('./Verificar.svelte'),
+  admin: () => import('./Admin.svelte')
 };
