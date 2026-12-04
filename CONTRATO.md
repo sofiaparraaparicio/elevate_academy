@@ -238,7 +238,7 @@ Aviso: una pestaña antigua de la v5 abierta a la vez descartaría al subir las 
 
 ## 9. Pruebas
 
-Estado al cierre de la integración (3 de diciembre de 2026): **56 pruebas Vitest + 141 Playwright, todas en verde** (`npm test`, `npm run build && npm run e2e`).
+Estado al cierre de la integración (3 de diciembre de 2026): **56 pruebas Vitest + 141 Playwright, todas en verde**. Tras el movimiento v6.1 (4 de diciembre): **75 Vitest + 151 Playwright, en verde**; barrido de 1624 combinaciones sin errores de consola ni desbordes (`npm test`, `npm run build && npm run e2e`).
 
 - `npm test`: Vitest en `tests/*.test.js` con dobles (`tests/helpers.js`: `motor()`, `memStorage()`, `fakeCloud()`, `v2()`, `setClock` de `lib/fechas.js`).
   Cubre registros y fusión, validadores, localStorage, evento storage, nube con reintentos, pagehide, compartir, exportar, importar, borrar, migraciones v1/v5/v6,
@@ -330,4 +330,11 @@ elemento nuevo sube un poco (Web Animations) y, en la barra, «Completado» dibu
 **Reglas para quien añada movimiento**: solo `transform`/`opacity` (y `filter` ligero); fondos animados pausados fuera de pantalla;
 nada en el elemento LCP que empiece en opacidad 0 con retraso; nada que dependa de medir el DOM al montar (usa IntersectionObserver);
 nada imprescindible solo en la animación; sin parpadeos de más de 3 por segundo; pruébalo con `reducedMotion: 'reduce'`.
+
+**Medición tras el movimiento** (`npm run medir`, misma máquina, tres pasadas intercaladas con la versión anterior; mediana antes → después):
+JS inicial 91,7 → **94,8 KB** gzip (≤ 100) · CSS inicial 10,2 → 12,9 KB · CLS 0,000–0,001 sin cambios ·
+LCP `#inicio` 2,14 → 2,22 s (móvil) y 2,20 → 2,30 s (escritorio) · `#plan` 2,36 → 2,34 / 2,40 → 2,43 · `#modulo-3` 2,36 → 2,37 / 2,26 → 2,29 ·
+reproductor 2,44 → 2,41 / 2,40 → 2,48. El ruido entre pasadas es de ±0,3 s; mide siempre intercalando con la versión de referencia.
+Nota de pruebas: `tests/e2e/inicio.spec.js` («repasos») compara la fecha del navegador (Europe/Madrid) con `TODAY()` en Node: entre las
+23:00 y las 24:00 UTC falla si Node no corre en hora de Madrid. Lánzalo con `TZ=Europe/Madrid npm run e2e` (no es del movimiento).
 
